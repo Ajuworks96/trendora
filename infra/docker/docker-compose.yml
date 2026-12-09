@@ -1,0 +1,60 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: trendora
+      POSTGRES_USER: trendora
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trendora_dev_change_me}
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "work_mem=4MB"]
+    volumes:
+      - trendora_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trendora -d trendora"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/api.Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ../../.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://trendora:${POSTGRES_PASSWORD:-trendora_dev_change_me}@db:5432/trendora
+      STORAGE_ROOT: /data/trendora
+      FONT_DIR: /app/packages/fonts
+      SCHEMAS_DIR: /app/packages/schemas
+    volumes:
+      - trendora_storage:/data/trendora
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/docker/web.Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ../../.env
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  trendora_pgdata:
+  trendora_storage:

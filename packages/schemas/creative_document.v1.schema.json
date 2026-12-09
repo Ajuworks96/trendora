@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trendora.ai/schemas/creative_document.v1.schema.json",
+  "title": "TRENDORA AI Creative Document v1.0.0",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "document_id",
+    "request_id",
+    "variation_index",
+    "variation_strategy",
+    "canvas",
+    "design_category",
+    "language",
+    "style_config",
+    "assets",
+    "layers",
+    "export_capabilities",
+    "validation_results"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "document_id": { "type": "string", "minLength": 1 },
+    "request_id": { "type": "string", "minLength": 1 },
+    "variation_index": { "type": "integer", "minimum": 1, "maximum": 3 },
+    "variation_strategy": { "type": "string", "minLength": 1 },
+    "canvas": {
+      "type": "object",
+      "required": ["format_key", "width", "height", "unit", "background", "safe_area"],
+      "properties": {
+        "format_key": {
+          "enum": [
+            "instagram_story",
+            "instagram_portrait",
+            "instagram_square",
+            "whatsapp_status",
+            "reel_cover",
+            "landscape"
+          ]
+        },
+        "width": { "type": "integer", "minimum": 100 },
+        "height": { "type": "integer", "minimum": 100 },
+        "unit": { "const": "px" },
+        "background": { "type": "object" },
+        "safe_area": {
+          "type": "object",
+          "required": ["top", "right", "bottom", "left"],
+          "properties": {
+            "top": { "type": "integer", "minimum": 0 },
+            "right": { "type": "integer", "minimum": 0 },
+            "bottom": { "type": "integer", "minimum": 0 },
+            "left": { "type": "integer", "minimum": 0 },
+            "grid_crop_box": { "type": ["object", "null"] }
+          }
+        }
+      }
+    },
+    "design_category": { "type": "string" },
+    "language": {
+      "type": "object",
+      "required": ["primary", "scripts_detected", "is_code_mixed"],
+      "properties": {
+        "primary": { "enum": ["en", "ml", "manglish", "mixed"] },
+        "scripts_detected": { "type": "array", "items": { "type": "string" } },
+        "is_code_mixed": { "type": "boolean" }
+      }
+    },
+    "style_config": { "type": "object" },
+    "assets": { "type": "array", "items": { "type": "object" } },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["layer_id", "type", "z_index", "position", "dimensions", "alignment", "opacity", "transform", "content_lock"],
+        "properties": {
+          "layer_id": { "type": "string" },
+          "type": { "enum": ["text", "image", "shape", "gradient", "frame", "decorative"] },
+          "z_index": { "type": "integer", "minimum": 0 },
+          "position": {
+            "type": "object",
+            "required": ["x", "y"],
+            "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+          },
+          "dimensions": {
+            "type": "object",
+            "required": ["width", "height"],
+            "properties": { "width": { "type": "number", "minimum": 0 }, "height": { "type": "number", "minimum": 0 } }
+          },
+          "alignment": { "enum": ["left", "center", "right"] },
+          "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+          "transform": { "type": "object" },
+          "content_lock": { "type": "object" }
+        }
+      }
+    },
+    "export_capabilities": { "type": "object" },
+    "validation_results": { "type": "object" }
+  }
+}

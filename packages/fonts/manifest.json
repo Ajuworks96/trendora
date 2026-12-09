@@ -1,0 +1,190 @@
+{
+  "license_standard": "SIL Open Font License 1.1",
+  "families": [
+    {
+      "slug": "noto-sans-malayalam",
+      "family": "Noto Sans Malayalam",
+      "scripts": [
+        "ml",
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "NotoSansMalayalam[wdth,wght].ttf",
+          "relative_path": "noto-sans-malayalam/NotoSansMalayalam[wdth,wght].ttf",
+          "bytes": 504204,
+          "sha256": "312e0e7c3cc15fa09eb42a8f749eeb246b593ed420e3c81aafe8d910c3a6fb56",
+          "variable": true
+        }
+      ]
+    },
+    {
+      "slug": "noto-serif-malayalam",
+      "family": "Noto Serif Malayalam",
+      "scripts": [
+        "ml",
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "NotoSerifMalayalam[wght].ttf",
+          "relative_path": "noto-serif-malayalam/NotoSerifMalayalam[wght].ttf",
+          "bytes": 242048,
+          "sha256": "eed354cadb35992df6e8b32fdb7edb399989b165f0f25e7a921009683db26e8e",
+          "variable": true
+        }
+      ]
+    },
+    {
+      "slug": "manjari",
+      "family": "Manjari",
+      "scripts": [
+        "ml",
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "Manjari-Bold.ttf",
+          "relative_path": "manjari/Manjari-Bold.ttf",
+          "bytes": 151864,
+          "sha256": "f19fef695b28e5448ae87451dfbab426676cadf4b59340558a157c0071b69d26",
+          "variable": false
+        },
+        {
+          "filename": "Manjari-Regular.ttf",
+          "relative_path": "manjari/Manjari-Regular.ttf",
+          "bytes": 151056,
+          "sha256": "16460924696bfea2a2f71b4201d8786867c6413b548ecbd22bc6bfe55be90f95",
+          "variable": false
+        },
+        {
+          "filename": "Manjari-Thin.ttf",
+          "relative_path": "manjari/Manjari-Thin.ttf",
+          "bytes": 152332,
+          "sha256": "0eab2fd482b2b0e6cd469c53d09513a2303ff91c86dc8c1ba42acfc73242bd72",
+          "variable": false
+        }
+      ]
+    },
+    {
+      "slug": "gayathri",
+      "family": "Gayathri",
+      "scripts": [
+        "ml",
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "Gayathri-Bold.ttf",
+          "relative_path": "gayathri/Gayathri-Bold.ttf",
+          "bytes": 163828,
+          "sha256": "ad62d4ab2990d5bba9203c205513a8e162a44a03c58269f9a8b138cad9c0d5e3",
+          "variable": false
+        },
+        {
+          "filename": "Gayathri-Regular.ttf",
+          "relative_path": "gayathri/Gayathri-Regular.ttf",
+          "bytes": 162884,
+          "sha256": "c4fab5d994518247f78d96bf212a7d5b36563b60663136765fbaebd33a74d4f9",
+          "variable": false
+        },
+        {
+          "filename": "Gayathri-Thin.ttf",
+          "relative_path": "gayathri/Gayathri-Thin.ttf",
+          "bytes": 163828,
+          "sha256": "5c60a888ea5c0d1d259a1803fdbe9d7fa5c8ef9edce952482efa9f59dde4519d",
+          "variable": false
+        }
+      ]
+    },
+    {
+      "slug": "inter",
+      "family": "Inter",
+      "scripts": [
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "Inter[opsz,wght].ttf",
+          "relative_path": "inter/Inter[opsz,wght].ttf",
+          "bytes": 876576,
+          "sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031",
+          "variable": true
+        }
+      ]
+    },
+    {
+      "slug": "manrope",
+      "family": "Manrope",
+      "scripts": [
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "Manrope[wght].ttf",
+          "relative_path": "manrope/Manrope[wght].ttf",
+          "bytes": 164700,
+          "sha256": "3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6",
+          "variable": true
+        }
+      ]
+    },
+    {
+      "slug": "dm-sans",
+      "family": "DM Sans",
+      "scripts": [
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "DMSans[opsz,wght].ttf",
+          "relative_path": "dm-sans/DMSans[opsz,wght].ttf",
+          "bytes": 240164,
+          "sha256": "8cd08d97e89c24d0aa92edd2f0f4c8ee6195eee9b7c9f154865a58b02f0c1c0d",
+          "variable": true
+        }
+      ]
+    },
+    {
+      "slug": "playfair-display",
+      "family": "Playfair Display",
+      "scripts": [
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "PlayfairDisplay[wght].ttf",
+          "relative_path": "playfair-display/PlayfairDisplay[wght].ttf",
+          "bytes": 300724,
+          "sha256": "c40f2293766a503bc70cce9e512ef844a4ccb7cbcde792fe2ea31d191917d8d6",
+          "variable": true
+        }
+      ]
+    },
+    {
+      "slug": "space-grotesk",
+      "family": "Space Grotesk",
+      "scripts": [
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "SpaceGrotesk[wght].ttf",
+          "relative_path": "space-grotesk/SpaceGrotesk[wght].ttf",
+          "bytes": 136676,
+          "sha256": "acad6de1fc93436f5c0f1f4137751ef04f1aea3063e7036535970ffcfbd79f72",
+          "variable": true
+        }
+      ]
+    }
+  ]
+}
