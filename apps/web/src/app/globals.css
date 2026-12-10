@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* --- Bundled SIL OFL 1.1 Local Typography (Zero External CDN Runtime Dependency) --- */
+/* --- Bundled SIL OFL 1.1 Local Typography (Zero External CDN Dependency) --- */
 @font-face {
   font-family: "Inter";
   src: url("/fonts/inter/Inter[opsz,wght].ttf") format("truetype");
@@ -79,49 +79,71 @@
 }
 
 :root {
-  --bg-canvas: #f6f3ec;
+  --bg-warm: #fafaf7;
   --bg-surface: #ffffff;
-  --bg-muted: #ede8dd;
-  --ink-primary: #141311;
-  --ink-secondary: #5a564e;
-  --border-stone: #dbd5c9;
-  --accent-terracotta: #a64329;
-  --accent-terracotta-hover: #8d3620;
-  --status-verified: #24573e;
+  --bg-sand: #f2efe9;
+  --ink-primary: #171717;
+  --ink-muted: #5c5852;
+  --border-subtle: #e6e2d8;
+  --accent-lavender: #ddd6fe;
+  --accent-coral: #ff765f;
+  --accent-yellow: #f6df85;
+  --accent-green: #b8ddad;
+  --accent-cobalt: #3455db;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 body {
-  background-color: var(--bg-canvas);
+  background-color: var(--bg-warm);
   color: var(--ink-primary);
-  font-family: "Inter", "Noto Sans Malayalam", system-ui, sans-serif;
+  font-family: "Inter", "Noto Sans Malayalam", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-.font-editorial {
-  font-family: "Playfair Display", "Noto Serif Malayalam", Georgia, serif;
-}
-
-.font-grotesk {
+.font-display {
   font-family: "Space Grotesk", "Noto Sans Malayalam", sans-serif;
 }
 
-.font-manjari {
-  font-family: "Manjari", "Inter", sans-serif;
+.font-ui {
+  font-family: "DM Sans", "Inter", "Noto Sans Malayalam", sans-serif;
+}
+
+.font-serif-accent {
+  font-family: "Playfair Display", "Noto Serif Malayalam", Georgia, serif;
+}
+
+.font-ml-display {
+  font-family: "Gayathri", "Noto Sans Malayalam", sans-serif;
+  line-height: 1.42;
+}
+
+.font-ml-body {
+  font-family: "Manjari", "Noto Sans Malayalam", sans-serif;
   line-height: 1.55;
 }
 
-.font-gayathri {
-  font-family: "Gayathri", "Inter", sans-serif;
-  line-height: 1.45;
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
-.font-noto-serif-ml {
-  font-family: "Noto Serif Malayalam", "Playfair Display", serif;
-  line-height: 1.5;
-}
-
-.font-noto-sans-ml {
-  font-family: "Noto Sans Malayalam", "Inter", sans-serif;
-  line-height: 1.5;
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

@@ -1,22 +1,22 @@
-import { StudioShell } from "@/components/StudioShell";
-import { getCapabilities, getFormats } from "@/lib/api";
-import type { OutputFormatSpec } from "@/types/system";
-
-const FALLBACK_FORMATS: OutputFormatSpec[] = [
-  {
-    key: "instagram_story",
-    label: "Instagram Story",
-    width: 1080,
-    height: 1920,
-    aspect_ratio: "9:16",
-    safe_area: { top: 250, right: 72, bottom: 320, left: 72, grid_crop_box: null },
-    notes: "Clears Instagram Story profile header and bottom reply/send bar.",
-  },
-];
+import { HeroComposer } from "@/components/HeroComposer";
+import { MakeItMineSection } from "@/components/MakeItMineSection";
+import { MomentsSection } from "@/components/MomentsSection";
+import { QuickCategories } from "@/components/QuickCategories";
+import { TrendingGallery } from "@/components/TrendingGallery";
+import { FALLBACK_FORMATS } from "@/data/fallbackFormats";
+import { getFormats } from "@/lib/api";
 
 export default async function HomePage() {
-  const [formatsRes, capabilities] = await Promise.all([getFormats(), getCapabilities()]);
+  const formatsRes = await getFormats();
   const formats = formatsRes?.formats?.length ? formatsRes.formats : FALLBACK_FORMATS;
 
-  return <StudioShell formats={formats} capabilities={capabilities} />;
+  return (
+    <>
+      <HeroComposer formats={formats} />
+      <QuickCategories />
+      <TrendingGallery headingText="What's trending" />
+      <MakeItMineSection />
+      <MomentsSection />
+    </>
+  );
 }

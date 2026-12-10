@@ -1,35 +1,30 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { ArtworkLightbox } from "@/components/ArtworkLightbox";
+import { CreationsProvider } from "@/components/CreationsContext";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { getHealth } from "@/lib/api";
 
 export const metadata: Metadata = {
-  title: "TRENDORA AI — Your Idea. Ready to Post.",
+  title: "TRENDORA — Good ideas deserve great designs.",
   description:
-    "Transform natural-language ideas in English, Malayalam, and Manglish into social-media-ready creatives.",
+    "Turn your thoughts, photos and favourite moments into something worth sharing.",
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const health = await getHealth();
-
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col bg-[#f6f3ec] text-[#141311]">
-        <SiteHeader
-          apiHealthy={health?.status === "ok"}
-          versionLabel={health?.version ?? "offline"}
-        />
-        <main className="flex-1">{children}</main>
-        <footer className="border-t border-[#dbd5c9] py-6 text-xs text-[#5a564e]">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6">
-            <span>TRENDORA AI — CPU-First Hybrid Creative Platform</span>
-            <span>Bundled Typography: SIL Open Font License 1.1</span>
-          </div>
-        </footer>
+      <body className="flex min-h-screen flex-col bg-[#fafaf7] text-[#171717]">
+        <CreationsProvider>
+          <SiteHeader />
+          <main className="flex-1">{children}</main>
+          <SiteFooter />
+          <ArtworkLightbox />
+        </CreationsProvider>
       </body>
     </html>
   );

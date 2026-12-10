@@ -4,10 +4,10 @@
 .env.*.local
 
 # Local dev Postgres & storage
-.local/
-data/
-uploads/
-exports/
+/.local/
+/data/
+/uploads/
+/exports/
 
 # Python
 .venv/
