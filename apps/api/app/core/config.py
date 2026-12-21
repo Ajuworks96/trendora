@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     max_render_concurrency: int = Field(default=1, ge=1, le=8)
     chromium_memory_limit_mb: int = Field(default=512, ge=256, le=4096)
     chromium_recycle_after_jobs: int = Field(default=50, ge=5, le=500)
+    chromium_executable_path: Optional[str] = None
     job_timeout_seconds: int = Field(default=45, ge=10, le=300)
     max_variation_retries: int = Field(default=2, ge=0, le=5)
 

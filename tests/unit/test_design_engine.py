@@ -224,7 +224,8 @@ def test_compose_creatives_all_formats_photo_text_lock_and_make_it_mine() -> Non
                 assert parsed.validation_results.checks.face_avoidance_verified is True
                 assert parsed.validation_results.checks.reel_grid_crop_verified is True
                 assert parsed.validation_results.checks.fonts_verified is True
-                assert parsed.export_capabilities.png is False  # Honest M03 capability flag
+                assert parsed.export_capabilities.png is True
+                assert parsed.export_capabilities.jpeg is True
 
                 text_layers = [lyr for lyr in parsed.layers if lyr.type == "text"]
                 assert any(locked_phrase in lyr.text for lyr in text_layers)

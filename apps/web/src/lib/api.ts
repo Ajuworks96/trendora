@@ -3,6 +3,8 @@ import type {
   CapabilitiesResponse,
   ComposeRequest,
   ComposeResponse,
+  ExportRequest,
+  ExportResponse,
   FontsResponse,
   FormatsResponse,
   HealthResponse,
@@ -155,6 +157,34 @@ export async function composeCreatives(
     return {
       data: null,
       error: "Could not reach the TRENDORA backend API. Start the backend server or configure NEXT_PUBLIC_API_BASE_URL.",
+    };
+  }
+}
+
+export async function exportCreativeDocument(
+  payload: ExportRequest
+): Promise<{ data: ExportResponse | null; error: string | null }> {
+  try {
+    const res = await fetch(`${resolveBaseUrl()}/api/v1/creatives/export`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      return {
+        data: null,
+        error: await extractErrorDetail(res, "Unable to render export right now."),
+      };
+    }
+    const data = (await res.json()) as ExportResponse;
+    return { data, error: null };
+  } catch {
+    return {
+      data: null,
+      error: "Could not reach the TRENDORA export worker. Ensure the backend API is running.",
     };
   }
 }

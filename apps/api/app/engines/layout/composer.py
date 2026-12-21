@@ -225,15 +225,15 @@ def compose_creative_suite(
             assets=asset_refs,
             layers=layers,
             export_capabilities=ExportCapabilities(
-                png=False,
-                jpeg=False,
+                png=True,
+                jpeg=True,
                 svg=False if has_raster_image else True,
                 svg_disabled_reason=(
                     "Contains raster photograph layer; vector-only SVG disabled."
                     if has_raster_image
                     else None
                 ),
-                milestone_status="Milestone 03 document composed; PNG/JPEG render activates in Milestone 04.",
+                milestone_status="Milestone 04 Playwright Chromium PNG/JPEG export active.",
             ),
         )
 

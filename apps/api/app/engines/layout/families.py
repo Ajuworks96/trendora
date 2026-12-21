@@ -289,8 +289,17 @@ def _stack_typography_in_box(
         else:
             text_x = box.x
             text_w = box.width
+            # Use high-contrast accessible eyebrow tint on light/warm backgrounds
+            accessible_eyebrow = (
+                "#B93B25"
+                if spec.colors.accent_hex.upper() == "#FF765F" and spec.colors.polarity != "dark"
+                else primary_color
+                if spec.colors.accent_hex.upper() in ("#F6DF85", "#B8DDAD", "#DDD6FE")
+                and spec.colors.polarity != "dark"
+                else spec.colors.accent_hex
+            )
             color = (
-                spec.colors.accent_hex
+                accessible_eyebrow
                 if role == "eyebrow"
                 else primary_color
                 if role == "headline"
@@ -378,8 +387,9 @@ def build_layers_for_specification(
             v_align: Literal["top", "center", "bottom"] = "center"
             t_align: Literal["left", "center", "right"] = "left"
         else:
-            arch_w = round(min(core.width * 0.72, core.height * 0.52), 1)
-            arch_h = round(core.height * 0.48, 1)
+            tall_story = core.height > core.width * 1.15
+            arch_w = round(min(core.width * (0.78 if tall_story else 0.72), core.height * 0.56), 1)
+            arch_h = round(core.height * (0.54 if tall_story else 0.48), 1)
             arch_x = round(core.x + (core.width - arch_w) * 0.5, 1)
             arch_y = round(core.y, 1)
             text_box = Rect(
@@ -388,7 +398,7 @@ def build_layers_for_specification(
                 width=core.width,
                 height=max(140.0, core.bottom - (arch_y + arch_h + 28.0)),
             )
-            v_align = "top"
+            v_align = "center"
             t_align = "center"
 
         radius = int(round(arch_w * 0.5))
@@ -445,6 +455,7 @@ def build_layers_for_specification(
             z_start=z,
             vertical_align=v_align,
             text_align_override=t_align,
+            headline_scale_factor=1.12 if (not is_landscape and core.height > core.width * 1.15) else 1.0,
             add_rule_above_headline=True,
         )
         layers.extend(txt_layers)
@@ -850,8 +861,9 @@ def build_layers_for_specification(
             text_box = Rect(x=core.x, y=core.y + 12.0, width=core.width - img_w - 48.0, height=core.height - 24.0)
             v_align = "center"
         else:
+            tall_story = core.height > core.width * 1.15
             img_w = core.width
-            img_h = round(core.height * 0.44, 1)
+            img_h = round(core.height * (0.54 if tall_story else 0.44), 1)
             img_x = core.x
             img_y = core.y
             text_box = Rect(
@@ -860,7 +872,7 @@ def build_layers_for_specification(
                 width=core.width,
                 height=max(140.0, core.bottom - (img_y + img_h + 28.0)),
             )
-            v_align = "top"
+            v_align = "center"
 
         layers.append(
             ImageLayer(
@@ -890,6 +902,7 @@ def build_layers_for_specification(
         z_start=z,
         vertical_align=v_align,
         text_align_override="left",
+        headline_scale_factor=1.12 if (not is_landscape and core.height > core.width * 1.15) else 1.0,
         add_rule_above_headline=True,
     )
     layers.extend(txt_layers)

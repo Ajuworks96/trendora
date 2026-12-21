@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.engines.export.renderer import shutdown_render_manager
 from app.services.storage import LocalStorageProvider
 
 
@@ -17,7 +18,10 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
     settings = get_settings()
     configure_logging(settings.log_level)
     LocalStorageProvider(settings.storage_path).ensure_directories()
-    yield
+    try:
+        yield
+    finally:
+        shutdown_render_manager()
 
 
 def create_app() -> FastAPI:

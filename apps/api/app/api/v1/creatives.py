@@ -3,11 +3,15 @@ from __future__ import annotations
 import hashlib
 import uuid
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi.responses import FileResponse
 
 from app.core.config import get_settings
 from app.db.models import CreativeDocumentModel, CreativeRequestModel, CuratedStyleModel, SessionModel
 from app.db.session import get_session_factory
+from app.engines.composition.asset_ingest import AssetValidationError
+from app.engines.export.renderer import render_inspect_and_export, resolve_export_file
+from app.engines.export.svg_exporter import SvgExportNotSupportedError
 from app.engines.layout.composer import compose_creative_suite
 from app.engines.layout.constraints import verify_document_geometry
 from app.schemas.document import (
@@ -15,8 +19,11 @@ from app.schemas.document import (
     ComposeResponse,
     CreativeDocument,
     DocumentValidationResults,
+    ExportRequest,
+    ExportResponse,
     parse_creative_document,
 )
+from app.services.storage import LocalStorageProvider
 
 router = APIRouter(prefix="/creatives", tags=["creatives"])
 
@@ -120,4 +127,68 @@ def validate_creative_document_payload(raw_doc: dict[str, object]) -> DocumentVa
         locked_segments=locked_strings,
         fonts_verified=doc.validation_results.checks.fonts_verified,
         all_text_fit=doc.validation_results.checks.estimated_text_fit,
+    )
+
+
+@router.post("/export", response_model=ExportResponse)
+def export_creative_document(payload: ExportRequest) -> ExportResponse:
+    """Validate via Engine 06 (Chromium DOM + pixel contrast) and export PNG/JPEG/SVG via Engine 07."""
+    settings = get_settings()
+    storage = LocalStorageProvider(settings.storage_path)
+
+    locked: list[str] = list(payload.locked_segments)
+    for lyr in payload.document.layers:
+        if (
+            getattr(lyr, "content_lock", None)
+            and lyr.content_lock.locked
+            and lyr.content_lock.locked_string_nfc
+            and lyr.content_lock.locked_string_nfc not in locked
+        ):
+            locked.append(lyr.content_lock.locked_string_nfc)
+
+    try:
+        response, _ = render_inspect_and_export(
+            doc=payload.document,
+            export_format=payload.format,
+            locked_segments=locked,
+            settings=settings,
+            storage=storage,
+        )
+        return response
+    except SvgExportNotSupportedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": "svg_not_supported", "message": str(exc)},
+        ) from exc
+    except AssetValidationError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={"code": exc.code, "message": exc.message},
+        ) from exc
+
+
+@router.get("/exports/{export_id}/file")
+def download_exported_file(
+    export_id: str,
+    inline: int = Query(default=0, ge=0, le=1),
+) -> FileResponse:
+    """Serve rendered PNG, JPEG, or SVG export with strict path validation."""
+    settings = get_settings()
+    storage = LocalStorageProvider(settings.storage_path)
+    try:
+        file_path, media_type, filename = resolve_export_file(export_id, storage)
+    except AssetValidationError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={"code": exc.code, "message": exc.message},
+        ) from exc
+
+    disposition = "inline" if inline == 1 else "attachment"
+    return FileResponse(
+        path=file_path,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'{disposition}; filename="trendora-{filename}"',
+            "Cache-Control": "private, max-age=3600",
+        },
     )

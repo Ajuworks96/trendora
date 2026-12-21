@@ -415,18 +415,24 @@ export type CreativeLayer =
 
 export interface DocumentValidationChecks {
   schema_valid: boolean;
+  resolution_exact: boolean;
   safe_area_compliant: boolean;
   no_text_group_overlaps: boolean;
+  no_text_overflow: boolean;
   text_lock_verified: boolean;
   face_avoidance_verified: boolean;
   reel_grid_crop_verified: boolean;
   fonts_verified: boolean;
+  fonts_loaded: boolean;
+  required_content_present: boolean;
   estimated_text_fit: boolean;
+  contrast_min_ratio: number | null;
 }
 
 export interface DocumentValidationResults {
   passed: boolean;
   stage: "layout_engine_m3" | "quality_inspector_m4";
+  attempts_used: number;
   checks: DocumentValidationChecks;
   warnings: string[];
 }
@@ -513,5 +519,26 @@ export interface ComposeResponse {
   reference_analysis: ReferenceAnalysisResult | null;
   requested_provider: "rules" | "ollama" | "auto";
   active_provider: "rules" | "ollama";
+  persisted_to_db: boolean;
+}
+
+export interface ExportRequest {
+  document: CreativeDocument;
+  format: "png" | "jpeg" | "svg";
+  locked_segments?: string[];
+}
+
+export interface ExportResponse {
+  export_id: string;
+  document_id: string;
+  format: "png" | "jpeg" | "svg";
+  mime_type: string;
+  width: number;
+  height: number;
+  byte_size: number;
+  download_url: string;
+  preview_url: string;
+  validation_results: DocumentValidationResults;
+  repaired_document: CreativeDocument;
   persisted_to_db: boolean;
 }

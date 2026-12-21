@@ -22,8 +22,19 @@ import {
 import { CreativeDocumentStage } from "@/components/CreativeDocumentStage";
 import { useCreations } from "@/components/CreationsContext";
 import { CURATED_CREATIVES } from "@/data/curatedCreatives";
-import { composeCreatives, deleteCreativeAsset, uploadCreativeAsset } from "@/lib/api";
-import type { CreativeDocument, CreativeSpecification, OutputFormatSpec } from "@/types/system";
+import {
+  composeCreatives,
+  deleteCreativeAsset,
+  exportCreativeDocument,
+  resolveAssetUrl,
+  uploadCreativeAsset,
+} from "@/lib/api";
+import type {
+  CreativeDocument,
+  CreativeSpecification,
+  ExportResponse,
+  OutputFormatSpec,
+} from "@/types/system";
 
 interface ResultsWorkspaceProps {
   formats: OutputFormatSpec[];
@@ -69,6 +80,8 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [fullscreenDraftOpen, setFullscreenDraftOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [lastExport, setLastExport] = useState<ExportResponse | null>(null);
 
   const replacePhotoRef = useRef<HTMLInputElement>(null);
 
@@ -130,6 +143,7 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
     }
     if (data) {
       setComposeResult(data);
+      setLastExport(null);
     }
   }
 
@@ -174,6 +188,108 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
     setPhoto(null, null, null, false);
     await refreshComposition({ photoAssetId: null, hasPhoto: false });
     setStatusMessage("Uploaded photograph deleted from workspace and storage.");
+  }
+
+  async function handleExportFormat(format: "png" | "jpeg" | "svg", triggerDownload = true) {
+    if (!activeDocument) {
+      setStatusMessage("Create or compose a design first before exporting.");
+      return;
+    }
+    setIsExporting(true);
+    setStatusMessage(`Rendering ${activeDocument.canvas.width}×${activeDocument.canvas.height} ${format.toUpperCase()}...`);
+    const { data, error } = await exportCreativeDocument({
+      document: activeDocument,
+      format,
+      locked_segments: lockedSegments,
+    });
+    setIsExporting(false);
+
+    if (error || !data) {
+      setStatusMessage(error || "Export failed.");
+      return;
+    }
+
+    setLastExport(data);
+    if (composeResult) {
+      const nextDocs = composeResult.documents.map((doc) =>
+        doc.variation_index === data.repaired_document.variation_index ? data.repaired_document : doc
+      );
+      setComposeResult({ ...composeResult, documents: nextDocs });
+    }
+
+    if (triggerDownload) {
+      const fullUrl = resolveAssetUrl(data.download_url);
+      if (fullUrl) {
+        const anchor = document.createElement("a");
+        anchor.href = fullUrl;
+        anchor.download = `trendora-${data.document_id}.${format === "jpeg" ? "jpg" : format}`;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+      }
+    }
+
+    const contrastNote = data.validation_results.checks.contrast_min_ratio
+      ? ` • contrast ${data.validation_results.checks.contrast_min_ratio}:1`
+      : "";
+    setStatusMessage(
+      `${data.width}×${data.height} ${format.toUpperCase()} ready (${Math.round(data.byte_size / 1024)} KB${contrastNote}).`
+    );
+  }
+
+  async function handleShareExported() {
+    if (!activeDocument) return;
+    let exportRecord = lastExport;
+    if (!exportRecord || exportRecord.document_id !== activeDocument.document_id) {
+      setIsExporting(true);
+      const { data, error } = await exportCreativeDocument({
+        document: activeDocument,
+        format: "png",
+        locked_segments: lockedSegments,
+      });
+      setIsExporting(false);
+      if (error || !data) {
+        setStatusMessage(error || "Unable to prepare share image.");
+        return;
+      }
+      exportRecord = data;
+      setLastExport(data);
+    }
+
+    const fileUrl = resolveAssetUrl(exportRecord.preview_url);
+    if (!fileUrl) return;
+
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        const blob = await fetch(fileUrl).then((r) => r.blob());
+        const file = new File(
+          [blob],
+          `trendora-${exportRecord.document_id}.${exportRecord.format === "jpeg" ? "jpg" : exportRecord.format}`,
+          { type: exportRecord.mime_type }
+        );
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: "TRENDORA Creative",
+            text: activeSpec?.copy.headline ?? "Created with TRENDORA AI",
+            files: [file],
+          });
+          return;
+        }
+        await navigator.share({
+          title: "TRENDORA Creative",
+          text: activeSpec?.copy.headline ?? "Created with TRENDORA AI",
+          url: window.location.href,
+        });
+        return;
+      }
+    } catch {
+      // User dismissed share or share unavailable
+    }
+
+    const downloadUrl = resolveAssetUrl(exportRecord.download_url);
+    if (downloadUrl) {
+      window.open(downloadUrl, "_blank", "noopener,noreferrer");
+    }
   }
 
   async function handleShareSaved(item: (typeof CURATED_CREATIVES)[number]) {
@@ -358,8 +474,8 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
                   {activeDocument?.design_rationale || activeSpec.design_rationale}
                 </p>
                 <p className="mt-1 font-ui text-[11px] text-[#8b867d]">
-                  Multi-layer layout composition (Engines 01–05). Server-side 1080px Playwright PNG/JPEG
-                  export activates in Milestone 04.
+                  Playwright Chromium + HarfBuzz Malayalam shaping · PNG &amp; JPEG export ready
+                  {activeDocument?.export_capabilities.svg ? " · SVG compatible" : ""}.
                 </p>
               </div>
             ) : null}
@@ -436,19 +552,75 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
                 <span>{isRefreshing ? "Updating..." : "Regenerate"}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() =>
-                  setStatusMessage(
-                    "High-resolution 1080px Playwright PNG & JPEG rendering activates in Milestone 04. Curated gallery inspirations below can be downloaded right now."
-                  )
-                }
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#171717] px-4 py-2.5 text-xs font-semibold text-[#fafaf7] transition-colors hover:bg-[#3455DB]"
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                <span>Download</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={isExporting || !activeDocument}
+                  onClick={() => handleExportFormat("png", true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#171717] px-4 py-2.5 text-xs font-semibold text-[#fafaf7] transition-colors hover:bg-[#3455DB] disabled:opacity-60"
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>{isExporting ? "Rendering..." : "Download PNG"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isExporting || !activeDocument}
+                  onClick={() => handleExportFormat("jpeg", true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6e2d8] bg-[#fafaf7] px-3 py-2.5 text-xs font-semibold text-[#171717] hover:border-[#171717] disabled:opacity-60"
+                >
+                  <span>JPEG</span>
+                </button>
+
+                {activeDocument?.export_capabilities.svg ? (
+                  <button
+                    type="button"
+                    disabled={isExporting}
+                    onClick={() => handleExportFormat("svg", true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6e2d8] bg-[#fafaf7] px-3 py-2.5 text-xs font-semibold text-[#171717] hover:border-[#171717] disabled:opacity-60"
+                  >
+                    <span>SVG</span>
+                  </button>
+                ) : null}
+
+                <button
+                  type="button"
+                  disabled={isExporting || !activeDocument}
+                  onClick={handleShareExported}
+                  aria-label="Share exported creative"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6e2d8] bg-[#fafaf7] px-3 py-2.5 text-xs font-semibold text-[#171717] hover:border-[#171717] disabled:opacity-60"
+                >
+                  <Share2 className="h-4 w-4 text-[#FF765F]" aria-hidden="true" />
+                  <span>Share</span>
+                </button>
+              </div>
             </div>
+
+            {lastExport && activeDocument && lastExport.document_id === activeDocument.document_id ? (
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] font-medium text-[#171717]">
+                <span className="rounded-lg bg-[#B8DDAD]/60 px-2.5 py-1">
+                  {lastExport.width}×{lastExport.height} exact
+                </span>
+                <span className="rounded-lg bg-[#DDD6FE]/70 px-2.5 py-1">
+                  Fonts {lastExport.validation_results.checks.fonts_loaded ? "loaded" : "checked"}
+                </span>
+                <span className="rounded-lg bg-[#F6DF85]/70 px-2.5 py-1">
+                  Text overflow: {lastExport.validation_results.checks.no_text_overflow ? "none" : "adjusted"}
+                </span>
+                {lastExport.validation_results.checks.contrast_min_ratio ? (
+                  <span className="rounded-lg bg-[#f2efe9] px-2.5 py-1">
+                    Contrast {lastExport.validation_results.checks.contrast_min_ratio}:1
+                  </span>
+                ) : null}
+                <a
+                  href={resolveAssetUrl(lastExport.download_url) ?? "#"}
+                  download={`trendora-${lastExport.document_id}.${lastExport.format === "jpeg" ? "jpg" : lastExport.format}`}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#171717] px-2.5 py-1 font-semibold hover:bg-[#171717] hover:text-[#fafaf7]"
+                >
+                  <span>Save {lastExport.format.toUpperCase()}</span>
+                </a>
+              </div>
+            ) : null}
 
             {editingText ? (
               <div className="mt-4 w-full max-w-xl rounded-2xl border border-[#e6e2d8] bg-[#fafaf7] p-4">

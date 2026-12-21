@@ -332,27 +332,33 @@ class DocumentAssetRef(BaseModel):
 
 
 class ExportCapabilities(BaseModel):
-    png: bool = False
-    jpeg: bool = False
+    png: bool = True
+    jpeg: bool = True
     svg: bool = False
-    svg_disabled_reason: Optional[str] = "Full raster & vector export activates in Milestone 04."
-    milestone_status: str = "Milestone 03 document ready; Chromium PNG/JPEG rendering in Milestone 04."
+    svg_disabled_reason: Optional[str] = "Contains raster photograph layer; vector-only SVG disabled."
+    milestone_status: str = "Milestone 04 Playwright Chromium PNG/JPEG export active."
 
 
 class DocumentValidationChecks(BaseModel):
     schema_valid: bool = True
+    resolution_exact: bool = True
     safe_area_compliant: bool = True
     no_text_group_overlaps: bool = True
+    no_text_overflow: bool = True
     text_lock_verified: bool = True
     face_avoidance_verified: bool = True
     reel_grid_crop_verified: bool = True
     fonts_verified: bool = True
+    fonts_loaded: bool = False
+    required_content_present: bool = True
     estimated_text_fit: bool = True
+    contrast_min_ratio: Optional[float] = None
 
 
 class DocumentValidationResults(BaseModel):
     passed: bool = True
     stage: Literal["layout_engine_m3", "quality_inspector_m4"] = "layout_engine_m3"
+    attempts_used: int = 1
     checks: DocumentValidationChecks = Field(default_factory=DocumentValidationChecks)
     warnings: list[str] = Field(default_factory=list)
 
@@ -416,4 +422,30 @@ class ComposeResponse(BaseModel):
     reference_analysis: Optional[ReferenceAnalysisResult] = None
     requested_provider: Literal["rules", "ollama", "auto"]
     active_provider: Literal["rules", "ollama"]
+    persisted_to_db: bool = False
+
+
+# ---------------------------------------------------------------------------
+# Export Endpoint Contracts (/api/v1/creatives/export)
+# ---------------------------------------------------------------------------
+
+
+class ExportRequest(BaseModel):
+    document: CreativeDocument
+    format: Literal["png", "jpeg", "svg"] = "png"
+    locked_segments: list[str] = Field(default_factory=list)
+
+
+class ExportResponse(BaseModel):
+    export_id: str
+    document_id: str
+    format: Literal["png", "jpeg", "svg"]
+    mime_type: str
+    width: int
+    height: int
+    byte_size: int
+    download_url: str
+    preview_url: str
+    validation_results: DocumentValidationResults
+    repaired_document: CreativeDocument
     persisted_to_db: bool = False
