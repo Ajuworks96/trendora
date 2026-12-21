@@ -86,6 +86,13 @@
 }
 
 @font-face {
+  font-family: "Arima";
+  src: url("/fonts/arima/Arima[wght].ttf") format("truetype");
+  font-weight: 100 700;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Baloo Chettan 2";
   src: url("/fonts/baloo-chettan-2/BalooChettan2[wght].ttf") format("truetype");
   font-weight: 400 800;

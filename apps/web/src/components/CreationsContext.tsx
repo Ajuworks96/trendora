@@ -44,7 +44,7 @@ interface CreationsContextValue {
 
 const DEFAULT_DRAFT: StudioDraft = {
   prompt: "",
-  formatKey: "instagram_story",
+  formatKey: "auto",
   styleId: null,
   styleName: null,
   photoPreviewUrl: null,

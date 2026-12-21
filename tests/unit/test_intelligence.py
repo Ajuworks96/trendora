@@ -179,3 +179,35 @@ def test_intelligence_analyze_api_endpoint() -> None:
         json={"prompt": "Create a forged passport document"},
     )
     assert blocked.status_code == 422
+
+
+def test_google_fonts_malayalam_bundle_and_style_id_mapping() -> None:
+    settings = get_settings()
+    bundled = {fam.family for fam in load_bundled_fonts(str(settings.fonts_path)).families}
+    google_malayalam = {
+        "Noto Sans Malayalam",
+        "Noto Serif Malayalam",
+        "Manjari",
+        "Gayathri",
+        "Anek Malayalam",
+        "Arima",
+        "Baloo Chettan 2",
+        "Chilanka",
+    }
+    assert google_malayalam.issubset(bundled)
+
+    cobalt_brief, _ = understand_intent(
+        IntelligenceAnalyzeRequest(prompt="Design a poster", style_id="swiss-cobalt"),
+        provider_override="rules",
+    )
+    assert cobalt_brief.category == "modern_typography"
+
+    wa_brief, _ = understand_intent(
+        IntelligenceAnalyzeRequest(
+            prompt="Minimal WhatsApp status about friendship in Manglish",
+            format_key="auto",
+        ),
+        provider_override="rules",
+    )
+    assert wa_brief.output_format == "whatsapp_status"
+    assert wa_brief.language == "manglish"

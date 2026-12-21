@@ -46,4 +46,4 @@ def test_live_postgres_health_and_tables() -> None:
     assert payload["status"] == "ok"
     assert payload["db_ok"] is True
     assert payload["storage_writable"] is True
-    assert payload["fonts_verified_count"] == 18
+    assert payload["fonts_verified_count"] == 19

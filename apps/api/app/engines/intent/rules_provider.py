@@ -205,9 +205,34 @@ def _detect_format(prompt_lower: str, requested_format: str) -> tuple[FormatKey,
     return "instagram_portrait", "instagram"
 
 
+STYLE_ID_TO_CATEGORY: dict[str, CreativeCategory] = {
+    "atelier_cover": "magazine_cover",
+    "quiet_frame_mono": "cinematic",
+    "pulari_malayalam": "malayalam_quotes",
+    "solstice_parfum": "product_advertising",
+    "coastal_scrapbook": "scrapbook",
+    "birthday_meera": "birthday",
+    "swiss_cobalt": "modern_typography",
+    "arjun_spotlight": "personal_branding",
+    "highland_mist": "travel",
+    "portra_munnar": "retro_film",
+    "golden_dusk_love": "romantic",
+    "quiet_ceramics": "minimal_luxury",
+    "ig_story": "cinematic",
+    "ig_post": "magazine_cover",
+    "wa_status": "malayalam_quotes",
+    "photo_edit": "editorial",
+    "business_poster": "product_advertising",
+    "quotes": "malayalam_quotes",
+    "reel_cover": "travel",
+}
+
+
 def _detect_category(prompt_lower: str, style_id: str | None) -> CreativeCategory:
     if style_id:
         norm_style = style_id.lower().replace("-", "_").replace(" ", "_")
+        if norm_style in STYLE_ID_TO_CATEGORY:
+            return STYLE_ID_TO_CATEGORY[norm_style]
         for cat in CATEGORY_KEYWORDS:
             if cat in norm_style or norm_style in cat:
                 return cat

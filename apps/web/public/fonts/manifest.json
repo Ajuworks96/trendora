@@ -125,6 +125,25 @@
       ]
     },
     {
+      "slug": "arima",
+      "family": "Arima",
+      "source": "google-fonts",
+      "scripts": [
+        "ml",
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "Arima[wght].ttf",
+          "relative_path": "arima/Arima[wght].ttf",
+          "bytes": 348480,
+          "sha256": "c6b0db0d4343e9d08b8e79f9c6f868576c94bc0c839d349535f030b011884e45",
+          "variable": true
+        }
+      ]
+    },
+    {
       "slug": "baloo-chettan-2",
       "family": "Baloo Chettan 2",
       "source": "google-fonts",

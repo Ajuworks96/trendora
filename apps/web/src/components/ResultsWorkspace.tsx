@@ -58,7 +58,8 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
 
   const replacePhotoRef = useRef<HTMLInputElement>(null);
 
-  const activeFormat = formats.find((fmt) => fmt.key === draft.formatKey) ?? formats[0];
+  const resolvedFormatKey = intelligenceResult?.brief.output_format ?? draft.formatKey;
+  const activeFormat = formats.find((fmt) => fmt.key === resolvedFormatKey) ?? formats[0];
   const savedItems = CURATED_CREATIVES.filter((item) => savedIds.includes(item.id));
   const selectedStyleItem = CURATED_CREATIVES.find((item) => item.id === draft.styleId) ?? null;
 

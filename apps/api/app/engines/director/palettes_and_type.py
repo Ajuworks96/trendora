@@ -50,6 +50,16 @@ MALAYALAM_PAIRINGS: dict[CreativeCategory, dict[VariationStrategy, tuple[str, st
         "visual_storyteller": ("Anek Malayalam", "Manjari", "Manrope"),
         "bold_poster": ("Karumbi", "Anek Malayalam", "Space Grotesk"),
     },
+    "minimal_luxury": {
+        "editorial_clarity": ("Arima", "Manjari", "Playfair Display"),
+        "visual_storyteller": ("Noto Serif Malayalam", "Noto Sans Malayalam", "Manrope"),
+        "bold_poster": ("Anek Malayalam", "Manjari", "Space Grotesk"),
+    },
+    "editorial": {
+        "editorial_clarity": ("Arima", "Noto Sans Malayalam", "Playfair Display"),
+        "visual_storyteller": ("Gayathri", "Manjari", "DM Sans"),
+        "bold_poster": ("Anek Malayalam", "Noto Sans Malayalam", "Space Grotesk"),
+    },
 }
 
 DEFAULT_MALAYALAM_PAIRING: dict[VariationStrategy, tuple[str, str, str]] = {

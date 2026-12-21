@@ -73,7 +73,10 @@ export function HeroComposer({ formats }: HeroComposerProps) {
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
-  const activeFormat = formats.find((item) => item.key === draft.formatKey) ?? formats[0];
+  const activeFormat =
+    draft.formatKey === "auto"
+      ? null
+      : formats.find((item) => item.key === draft.formatKey) ?? formats[0];
 
   function handleImageSelected(file: File | undefined, kind: "photo" | "reference") {
     if (!file) return;
@@ -377,15 +380,32 @@ export function HeroComposer({ formats }: HeroComposerProps) {
                       aria-expanded={formatMenuOpen}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6e2d8] bg-[#fafaf7] px-3 py-2 text-xs font-semibold text-[#171717] transition-colors hover:border-[#171717] sm:text-sm"
                     >
-                      <span>{activeFormat?.label ?? "Instagram Story"}</span>
+                      <span>{activeFormat ? activeFormat.label : "Auto format"}</span>
                       <span className="text-[11px] font-normal text-[#5c5852]">
-                        {activeFormat?.aspect_ratio ?? "9:16"}
+                        {activeFormat ? activeFormat.aspect_ratio : "from prompt"}
                       </span>
                       <ChevronDown className="h-3.5 w-3.5 text-[#5c5852]" aria-hidden="true" />
                     </button>
 
                     {formatMenuOpen ? (
                       <div className="absolute left-0 z-30 mt-2 w-64 rounded-xl border border-[#e6e2d8] bg-white p-1.5 shadow-lg">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormatKey("auto");
+                            setFormatMenuOpen(false);
+                          }}
+                          className={`mb-1 flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition-colors ${
+                            draft.formatKey === "auto"
+                              ? "bg-[#171717] text-[#fafaf7]"
+                              : "text-[#171717] hover:bg-[#f2efe9]"
+                          }`}
+                        >
+                          <span className="font-medium">Auto format</span>
+                          <span className={draft.formatKey === "auto" ? "text-[#F6DF85]" : "text-[#5c5852]"}>
+                            From prompt
+                          </span>
+                        </button>
                         {formats.map((fmt) => {
                           const selected = fmt.key === draft.formatKey;
                           return (

@@ -19,6 +19,7 @@ GOOGLE_FONT_DIRS = [
     ("manjari", "ofl/manjari", "Manjari", ["ml", "en"]),
     ("gayathri", "ofl/gayathri", "Gayathri", ["ml", "en"]),
     ("anek-malayalam", "ofl/anekmalayalam", "Anek Malayalam", ["ml", "en"]),
+    ("arima", "ofl/arima", "Arima", ["ml", "en"]),
     ("baloo-chettan-2", "ofl/baloochettan2", "Baloo Chettan 2", ["ml", "en"]),
     ("chilanka", "ofl/chilanka", "Chilanka", ["ml", "en"]),
     ("inter", "ofl/inter", "Inter", ["en"]),

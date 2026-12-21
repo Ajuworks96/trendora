@@ -36,11 +36,11 @@ def test_all_six_output_formats_loaded() -> None:
     assert reel.safe_area.grid_crop_box.height == 1080
 
 
-def test_all_eighteen_sil_ofl_fonts_verified() -> None:
+def test_all_nineteen_sil_ofl_fonts_verified() -> None:
     settings = get_settings()
     fonts = load_bundled_fonts(str(settings.fonts_path))
     assert fonts.license_standard == "SIL Open Font License 1.1"
-    assert len(fonts.families) == 18
+    assert len(fonts.families) == 19
     for fam in fonts.families:
         assert fam.license_verified is True, f"Font license or binary missing: {fam.family}"
         assert len(fam.files) >= 1
@@ -74,14 +74,14 @@ def test_capabilities_and_formats_endpoints() -> None:
 
     res_fonts = client.get("/api/v1/fonts")
     assert res_fonts.status_code == 200
-    assert len(res_fonts.json()["families"]) == 18
+    assert len(res_fonts.json()["families"]) == 19
 
     res_caps = client.get("/api/v1/capabilities")
     assert res_caps.status_code == 200
     caps = res_caps.json()
     assert caps["image_generation_mode"] == "disabled"
     assert caps["llm_active_mode"] in ("rules", "ollama")
-    assert caps["bundled_fonts_count"] == 18
+    assert caps["bundled_fonts_count"] == 19
     assert len(caps["engines"]) == 7
     ready_ids = {e["id"] for e in caps["engines"] if e["status"] == "ready"}
     scheduled_ids = {e["id"] for e in caps["engines"] if e["status"] == "scheduled"}
