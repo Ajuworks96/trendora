@@ -78,6 +78,76 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Anek Malayalam";
+  src: url("/fonts/anek-malayalam/AnekMalayalam[wdth,wght].ttf") format("truetype");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Baloo Chettan 2";
+  src: url("/fonts/baloo-chettan-2/BalooChettan2[wght].ttf") format("truetype");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Chilanka";
+  src: url("/fonts/chilanka/Chilanka-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Meera";
+  src: url("/fonts/meera/Meera.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Rachana";
+  src: url("/fonts/rachana/Rachana-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Rachana";
+  src: url("/fonts/rachana/Rachana-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Dyuthi";
+  src: url("/fonts/dyuthi/Dyuthi.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Karumbi";
+  src: url("/fonts/karumbi/Karumbi.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Uroob";
+  src: url("/fonts/uroob/Uroob.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "AnjaliOldLipi";
+  src: url("/fonts/anjali-old-lipi/AnjaliOldLipi-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
   --bg-warm: #fafaf7;
   --bg-surface: #ffffff;

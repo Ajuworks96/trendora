@@ -4,6 +4,7 @@
     {
       "slug": "noto-sans-malayalam",
       "family": "Noto Sans Malayalam",
+      "source": "google-fonts",
       "scripts": [
         "ml",
         "en"
@@ -22,6 +23,7 @@
     {
       "slug": "noto-serif-malayalam",
       "family": "Noto Serif Malayalam",
+      "source": "google-fonts",
       "scripts": [
         "ml",
         "en"
@@ -40,6 +42,7 @@
     {
       "slug": "manjari",
       "family": "Manjari",
+      "source": "google-fonts",
       "scripts": [
         "ml",
         "en"
@@ -72,6 +75,7 @@
     {
       "slug": "gayathri",
       "family": "Gayathri",
+      "source": "google-fonts",
       "scripts": [
         "ml",
         "en"
@@ -102,8 +106,66 @@
       ]
     },
     {
+      "slug": "anek-malayalam",
+      "family": "Anek Malayalam",
+      "source": "google-fonts",
+      "scripts": [
+        "ml",
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "AnekMalayalam[wdth,wght].ttf",
+          "relative_path": "anek-malayalam/AnekMalayalam[wdth,wght].ttf",
+          "bytes": 668244,
+          "sha256": "319ccd3dc61afce2a5f2e5f3ce16f555c1f385390e80d12af7b9d017dd4993fe",
+          "variable": true
+        }
+      ]
+    },
+    {
+      "slug": "baloo-chettan-2",
+      "family": "Baloo Chettan 2",
+      "source": "google-fonts",
+      "scripts": [
+        "ml",
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "BalooChettan2[wght].ttf",
+          "relative_path": "baloo-chettan-2/BalooChettan2[wght].ttf",
+          "bytes": 339860,
+          "sha256": "8f0de4f81b40d314a129c55a3a9e58411868ca9a452edb57537488853f46db86",
+          "variable": true
+        }
+      ]
+    },
+    {
+      "slug": "chilanka",
+      "family": "Chilanka",
+      "source": "google-fonts",
+      "scripts": [
+        "ml",
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "Chilanka-Regular.ttf",
+          "relative_path": "chilanka/Chilanka-Regular.ttf",
+          "bytes": 352832,
+          "sha256": "c6ce47d1a8d387310469c8e355351ff2bd4106030c2a45f1cef0c93215075ed7",
+          "variable": false
+        }
+      ]
+    },
+    {
       "slug": "inter",
       "family": "Inter",
+      "source": "google-fonts",
       "scripts": [
         "en"
       ],
@@ -121,6 +183,7 @@
     {
       "slug": "manrope",
       "family": "Manrope",
+      "source": "google-fonts",
       "scripts": [
         "en"
       ],
@@ -138,6 +201,7 @@
     {
       "slug": "dm-sans",
       "family": "DM Sans",
+      "source": "google-fonts",
       "scripts": [
         "en"
       ],
@@ -155,6 +219,7 @@
     {
       "slug": "playfair-display",
       "family": "Playfair Display",
+      "source": "google-fonts",
       "scripts": [
         "en"
       ],
@@ -172,6 +237,7 @@
     {
       "slug": "space-grotesk",
       "family": "Space Grotesk",
+      "source": "google-fonts",
       "scripts": [
         "en"
       ],
@@ -183,6 +249,127 @@
           "bytes": 136676,
           "sha256": "acad6de1fc93436f5c0f1f4137751ef04f1aea3063e7036535970ffcfbd79f72",
           "variable": true
+        }
+      ]
+    },
+    {
+      "slug": "meera",
+      "family": "Meera",
+      "source": "smc",
+      "scripts": [
+        "ml",
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "Meera.ttf",
+          "relative_path": "meera/Meera.ttf",
+          "bytes": 301880,
+          "sha256": "2ed5284289a42168dfac3227dc3d6c8da7169249dc5f822f8b4424fd5731bf67",
+          "variable": false
+        }
+      ]
+    },
+    {
+      "slug": "rachana",
+      "family": "Rachana",
+      "source": "smc",
+      "scripts": [
+        "ml",
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "Rachana-Regular.ttf",
+          "relative_path": "rachana/Rachana-Regular.ttf",
+          "bytes": 296904,
+          "sha256": "b20cde573e9a5cba55492915156f715bd75cff9897fd50d220fbc8d52256e90b",
+          "variable": false
+        },
+        {
+          "filename": "Rachana-Bold.ttf",
+          "relative_path": "rachana/Rachana-Bold.ttf",
+          "bytes": 320040,
+          "sha256": "b4ec5fae2950825a6f807afdd05edf3dd4aaf6519e4641e21c8567cbf1ede7b8",
+          "variable": false
+        }
+      ]
+    },
+    {
+      "slug": "dyuthi",
+      "family": "Dyuthi",
+      "source": "smc",
+      "scripts": [
+        "ml",
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "Dyuthi.ttf",
+          "relative_path": "dyuthi/Dyuthi.ttf",
+          "bytes": 233124,
+          "sha256": "9ae2b8bf5a873eb8fc8a37f98bd340c2b3b7375f743a1bd736a3295a0688dd50",
+          "variable": false
+        }
+      ]
+    },
+    {
+      "slug": "karumbi",
+      "family": "Karumbi",
+      "source": "smc",
+      "scripts": [
+        "ml",
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "Karumbi.ttf",
+          "relative_path": "karumbi/Karumbi.ttf",
+          "bytes": 475372,
+          "sha256": "f7f0933f010c599bd13ee3249dfce471377aadd10a91e5489a97dafd9d187e0d",
+          "variable": false
+        }
+      ]
+    },
+    {
+      "slug": "uroob",
+      "family": "Uroob",
+      "source": "smc",
+      "scripts": [
+        "ml",
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "Uroob.ttf",
+          "relative_path": "uroob/Uroob.ttf",
+          "bytes": 178520,
+          "sha256": "45a29966508be9dd27c8925f72547201b49361529e64bc084efe5ff9371fd4f4",
+          "variable": false
+        }
+      ]
+    },
+    {
+      "slug": "anjali-old-lipi",
+      "family": "AnjaliOldLipi",
+      "source": "smc",
+      "scripts": [
+        "ml",
+        "en"
+      ],
+      "license": "SIL OFL 1.1",
+      "files": [
+        {
+          "filename": "AnjaliOldLipi-Regular.ttf",
+          "relative_path": "anjali-old-lipi/AnjaliOldLipi-Regular.ttf",
+          "bytes": 331100,
+          "sha256": "2b449727f8bf1a7f687216a091494bd42b0d722990016d9e3298fe1372a0b3e2",
+          "variable": false
         }
       ]
     }

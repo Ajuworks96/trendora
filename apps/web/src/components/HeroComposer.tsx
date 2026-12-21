@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useCreations } from "@/components/CreationsContext";
 import { CURATED_CREATIVES, SURPRISE_PROMPTS } from "@/data/curatedCreatives";
+import { analyzeCreativePrompt } from "@/lib/api";
 import type { OutputFormatSpec } from "@/types/system";
 
 interface HeroComposerProps {
@@ -39,6 +40,7 @@ export function HeroComposer({ formats }: HeroComposerProps) {
     recentPrompts,
     recordPromptRun,
     openLightbox,
+    setIntelligenceResult,
   } = useCreations();
 
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
@@ -46,6 +48,7 @@ export function HeroComposer({ formats }: HeroComposerProps) {
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [composerHint, setComposerHint] = useState<string | null>(null);
   const [surpriseCursor, setSurpriseCursor] = useState(0);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const photoInputRef = useRef<HTMLInputElement>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
@@ -117,15 +120,37 @@ export function HeroComposer({ formats }: HeroComposerProps) {
     setComposerHint(null);
   }
 
-  function handleCreate(event: React.FormEvent<HTMLFormElement>) {
+  async function handleCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = draft.prompt.trim();
     if (!trimmed && !draft.photoPreviewUrl && !draft.referencePreviewUrl) {
       setComposerHint("Write a quick idea or upload a photo first — or tap Surprise Me for inspiration.");
       return;
     }
+    const promptForEngine =
+      trimmed || "Create a polished social media creative using my uploaded photo";
     if (trimmed) {
       recordPromptRun(trimmed);
+    }
+
+    setIsAnalyzing(true);
+    setComposerHint(null);
+    const { data, error } = await analyzeCreativePrompt({
+      prompt: promptForEngine,
+      format_key: draft.formatKey || "auto",
+      style_id: draft.styleId,
+      has_user_photo: Boolean(draft.photoPreviewUrl),
+      has_reference_design: Boolean(draft.referencePreviewUrl),
+      preserve_face: true,
+    });
+    setIsAnalyzing(false);
+
+    if (error) {
+      setComposerHint(error);
+      return;
+    }
+    if (data) {
+      setIntelligenceResult(data);
     }
     router.push("/creations?view=workspace");
   }
@@ -406,9 +431,10 @@ export function HeroComposer({ formats }: HeroComposerProps) {
 
                   <button
                     type="submit"
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#171717] px-5 py-2.5 text-sm font-semibold text-[#fafaf7] transition-colors hover:bg-[#3455DB] sm:flex-initial"
+                    disabled={isAnalyzing}
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#171717] px-5 py-2.5 text-sm font-semibold text-[#fafaf7] transition-colors hover:bg-[#3455DB] disabled:opacity-60 sm:flex-initial"
                   >
-                    <span>Create</span>
+                    <span>{isAnalyzing ? "Preparing..." : "Create"}</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>

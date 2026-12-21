@@ -90,3 +90,109 @@ export interface FontsResponse {
   license_standard: string;
   families: FontFamilyInfo[];
 }
+
+export interface ProtectedEntities {
+  phones: string[];
+  prices: string[];
+  urls: string[];
+  handles: string[];
+  names: string[];
+}
+
+export interface TextLockSpec {
+  enabled: boolean;
+  mode: "auto" | "forced" | "off";
+  locked_segments: string[];
+  protected_entities: ProtectedEntities;
+}
+
+export interface CreativeBrief {
+  prompt_raw: string;
+  intent: string;
+  category: string;
+  language: "en" | "ml" | "manglish" | "mixed";
+  scripts_detected: string[];
+  emotional_tone: string;
+  target_platform: "instagram" | "whatsapp" | "general";
+  output_format: string;
+  visual_style_id: string;
+  color_preferences: string[];
+  has_user_photo: boolean;
+  has_reference_design: boolean;
+  face_preservation_required: boolean;
+  text_lock: TextLockSpec;
+  extracted_copy: Record<string, string>;
+  intelligence_provider: "rules" | "ollama";
+  safety_blocked: boolean;
+  safety_reason: string | null;
+}
+
+export interface TypographyDirection {
+  display_font: string;
+  body_font: string;
+  latin_companion: string;
+  headline_scale_ratio: number;
+  line_height_display: number;
+  line_height_body: number;
+  alignment: "left" | "center" | "right";
+}
+
+export interface ColorDirection {
+  palette_name: string;
+  background_hex: string;
+  surface_hex: string;
+  text_primary_hex: string;
+  text_secondary_hex: string;
+  accent_hex: string;
+  scrim_needed: boolean;
+  polarity: "dark" | "light" | "vibrant" | "warm_neutral";
+}
+
+export interface HierarchyPlan {
+  primary_focal_point: string;
+  composition_type: string;
+  negative_space_target_pct: number;
+  image_placement: string;
+  visual_balance: string;
+  brand_positioning: string;
+}
+
+export interface CopyContent {
+  eyebrow: string | null;
+  headline: string;
+  supporting_text: string | null;
+  footer_badge: string | null;
+  text_lock_verified: boolean;
+}
+
+export interface CreativeSpecification {
+  variation_index: 1 | 2 | 3;
+  variation_strategy: "editorial_clarity" | "visual_storyteller" | "bold_poster";
+  design_rationale: string;
+  category: string;
+  output_format: string;
+  language: "en" | "ml" | "manglish" | "mixed";
+  typography: TypographyDirection;
+  colors: ColorDirection;
+  hierarchy: HierarchyPlan;
+  copy: CopyContent;
+  face_preservation_required: boolean;
+}
+
+export interface IntelligenceAnalyzeRequest {
+  prompt: string;
+  format_key?: string;
+  style_id?: string | null;
+  exact_text?: string | null;
+  text_lock?: "auto" | "force" | "off";
+  has_user_photo?: boolean;
+  has_reference_design?: boolean;
+  preserve_face?: boolean;
+}
+
+export interface IntelligenceAnalyzeResponse {
+  brief: CreativeBrief;
+  variations: CreativeSpecification[];
+  requested_provider: "rules" | "ollama" | "auto";
+  active_provider: "rules" | "ollama";
+}

@@ -3,6 +3,8 @@ import type {
   FontsResponse,
   FormatsResponse,
   HealthResponse,
+  IntelligenceAnalyzeRequest,
+  IntelligenceAnalyzeResponse,
 } from "@/types/system";
 
 function resolveBaseUrl(): string {
@@ -41,4 +43,33 @@ export async function getFormats(): Promise<FormatsResponse | null> {
 
 export async function getFonts(): Promise<FontsResponse | null> {
   return fetchApiJson<FontsResponse>("/api/v1/fonts");
+}
+
+export async function analyzeCreativePrompt(
+  payload: IntelligenceAnalyzeRequest
+): Promise<{ data: IntelligenceAnalyzeResponse | null; error: string | null }> {
+  try {
+    const res = await fetch(`${resolveBaseUrl()}/api/v1/intelligence/analyze`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const errBody = (await res.json().catch(() => null)) as
+        | { detail?: { message?: string } | string }
+        | null;
+      const msg =
+        typeof errBody?.detail === "string"
+          ? errBody.detail
+          : errBody?.detail?.message || "Unable to analyze prompt right now.";
+      return { data: null, error: msg };
+    }
+    const data = (await res.json()) as IntelligenceAnalyzeResponse;
+    return { data, error: null };
+  } catch {
+    return { data: null, error: "Could not reach the creative intelligence API." };
+  }
 }

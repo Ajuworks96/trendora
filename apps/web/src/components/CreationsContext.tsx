@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { CuratedCreativeItem } from "@/data/curatedCreatives";
+import type { IntelligenceAnalyzeResponse } from "@/types/system";
 
 export interface StudioDraft {
   prompt: string;
@@ -37,6 +38,8 @@ interface CreationsContextValue {
   lightboxItem: CuratedCreativeItem | null;
   openLightbox: (item: CuratedCreativeItem) => void;
   closeLightbox: () => void;
+  intelligenceResult: IntelligenceAnalyzeResponse | null;
+  setIntelligenceResult: (res: IntelligenceAnalyzeResponse | null) => void;
 }
 
 const DEFAULT_DRAFT: StudioDraft = {
@@ -62,6 +65,21 @@ export function CreationsProvider({ children }: { children: React.ReactNode }) {
   const [recentPrompts, setRecentPrompts] = useState<string[]>([]);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [lightboxItem, setLightboxItem] = useState<CuratedCreativeItem | null>(null);
+  const [intelligenceResult, setIntelligenceResultState] =
+    useState<IntelligenceAnalyzeResponse | null>(null);
+
+  const setIntelligenceResult = useCallback((res: IntelligenceAnalyzeResponse | null) => {
+    setIntelligenceResultState(res);
+    try {
+      if (res) {
+        window.sessionStorage.setItem("trendora_intelligence_v1", JSON.stringify(res));
+      } else {
+        window.sessionStorage.removeItem("trendora_intelligence_v1");
+      }
+    } catch {
+      // Ignore quota errors
+    }
+  }, []);
 
   useEffect(() => {
     try {
@@ -90,6 +108,10 @@ export function CreationsProvider({ children }: { children: React.ReactNode }) {
           styleName: typeof parsed.styleName === "string" ? parsed.styleName : null,
           editedHeadline: typeof parsed.editedHeadline === "string" ? parsed.editedHeadline : "",
         }));
+      }
+      const intelRaw = window.sessionStorage.getItem("trendora_intelligence_v1");
+      if (intelRaw) {
+        setIntelligenceResultState(JSON.parse(intelRaw) as IntelligenceAnalyzeResponse);
       }
     } catch {
       // Ignore storage read errors in private browsing
@@ -236,6 +258,8 @@ export function CreationsProvider({ children }: { children: React.ReactNode }) {
         lightboxItem,
         openLightbox,
         closeLightbox,
+        intelligenceResult,
+        setIntelligenceResult,
       }}
     >
       {children}

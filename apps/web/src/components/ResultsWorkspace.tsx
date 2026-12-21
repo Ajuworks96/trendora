@@ -10,6 +10,7 @@ import {
   Heart,
   ImagePlus,
   Layers,
+  Lock,
   Palette,
   RefreshCw,
   Share2,
@@ -18,12 +19,19 @@ import {
 } from "lucide-react";
 import { useCreations } from "@/components/CreationsContext";
 import { CURATED_CREATIVES } from "@/data/curatedCreatives";
-import type { OutputFormatSpec } from "@/types/system";
+import { analyzeCreativePrompt } from "@/lib/api";
+import type { CreativeSpecification, OutputFormatSpec } from "@/types/system";
 
 interface ResultsWorkspaceProps {
   formats: OutputFormatSpec[];
   showWorkspaceFirst: boolean;
 }
+
+const STRATEGY_LABELS: Record<CreativeSpecification["variation_strategy"], string> = {
+  editorial_clarity: "Editorial Clarity",
+  visual_storyteller: "Visual Storyteller",
+  bold_poster: "Bold Poster",
+};
 
 export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspaceProps) {
   const {
@@ -36,6 +44,8 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
     toggleSaved,
     openLightbox,
     applyComposerPreset,
+    intelligenceResult,
+    setIntelligenceResult,
   } = useCreations();
 
   const [activeVariationSlot, setActiveVariationSlot] = useState<1 | 2 | 3>(1);
@@ -44,6 +54,7 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
   const [styleOpen, setStyleOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [fullscreenDraftOpen, setFullscreenDraftOpen] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const replacePhotoRef = useRef<HTMLInputElement>(null);
 
@@ -51,11 +62,46 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
   const savedItems = CURATED_CREATIVES.filter((item) => savedIds.includes(item.id));
   const selectedStyleItem = CURATED_CREATIVES.find((item) => item.id === draft.styleId) ?? null;
 
+  const activeSpec: CreativeSpecification | null =
+    intelligenceResult?.variations.find((v) => v.variation_index === activeVariationSlot) ??
+    intelligenceResult?.variations[0] ??
+    null;
+
   const hasActiveDraft =
+    Boolean(intelligenceResult) ||
     Boolean(draft.prompt.trim()) ||
     Boolean(draft.photoPreviewUrl) ||
     Boolean(draft.referencePreviewUrl) ||
     showWorkspaceFirst;
+
+  async function refreshIntelligence(overrides?: {
+    prompt?: string;
+    formatKey?: string;
+    styleId?: string | null;
+    hasPhoto?: boolean;
+  }) {
+    const promptText =
+      (overrides?.prompt ?? draft.prompt).trim() ||
+      "Create a polished social media creative using my uploaded photo";
+    setIsRefreshing(true);
+    setStatusMessage(null);
+    const { data, error } = await analyzeCreativePrompt({
+      prompt: promptText,
+      format_key: overrides?.formatKey ?? (draft.formatKey || "auto"),
+      style_id: overrides?.styleId !== undefined ? overrides.styleId : draft.styleId,
+      has_user_photo: overrides?.hasPhoto ?? Boolean(draft.photoPreviewUrl),
+      has_reference_design: Boolean(draft.referencePreviewUrl),
+      preserve_face: true,
+    });
+    setIsRefreshing(false);
+    if (error) {
+      setStatusMessage(error);
+      return;
+    }
+    if (data) {
+      setIntelligenceResult(data);
+    }
+  }
 
   function handleReplacePhoto(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -65,10 +111,11 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       if (typeof reader.result === "string") {
         setPhoto(reader.result, file.name);
-        setStatusMessage("Photo updated in your creative workspace.");
+        await refreshIntelligence({ hasPhoto: true });
+        setStatusMessage("Photo updated and face-safe creative specifications refreshed.");
       }
     };
     reader.readAsDataURL(file);
@@ -89,16 +136,15 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
   }
 
   const ratioStyle = (() => {
-    if (!activeFormat) return "aspect-[9/16] max-h-[520px]";
+    if (!activeFormat) return "aspect-[9/16] max-h-[540px]";
     if (activeFormat.width === activeFormat.height) return "aspect-square max-h-[460px]";
     if (activeFormat.width > activeFormat.height) return "aspect-video max-w-[540px] w-full";
-    if (activeFormat.height / activeFormat.width < 1.4) return "aspect-[4/5] max-h-[500px]";
-    return "aspect-[9/16] max-h-[520px]";
+    if (activeFormat.height / activeFormat.width < 1.4) return "aspect-[4/5] max-h-[520px]";
+    return "aspect-[9/16] max-h-[560px]";
   })();
 
   return (
     <div className="mx-auto max-w-[1320px] px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-      {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <Link
@@ -117,11 +163,14 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
       {/* Studio Presentation Workspace */}
       {hasActiveDraft ? (
         <section className="mt-8 rounded-3xl border border-[#e6e2d8] bg-white p-5 sm:p-8">
-          {/* Top Variation Tabs */}
+          {/* Top Variation Tabs + Format Info */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f2efe9] pb-4">
-            <div className="flex items-center gap-2" role="tablist" aria-label="Creative variations">
+            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Creative variations">
               {([1, 2, 3] as const).map((slot) => {
                 const active = activeVariationSlot === slot;
+                const specForSlot = intelligenceResult?.variations.find(
+                  (v) => v.variation_index === slot
+                );
                 return (
                   <button
                     key={slot}
@@ -135,13 +184,21 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
                         : "bg-[#f2efe9] text-[#5c5852] hover:text-[#171717]"
                     }`}
                   >
-                    Variation 0{slot}
+                    {specForSlot
+                      ? `0${slot} • ${STRATEGY_LABELS[specForSlot.variation_strategy]}`
+                      : `Variation 0${slot}`}
                   </button>
                 );
               })}
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-[#5c5852]">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#5c5852]">
+              {intelligenceResult?.brief.text_lock.enabled ? (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-[#DDD6FE] px-2.5 py-1 font-semibold text-[#171717]">
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                  <span>Exact text preserved</span>
+                </span>
+              ) : null}
               <span className="rounded-lg bg-[#F6DF85] px-2.5 py-1 font-semibold text-[#171717]">
                 {activeFormat?.label ?? "Instagram Story"} • {activeFormat?.width ?? 1080}×
                 {activeFormat?.height ?? 1920}
@@ -149,77 +206,140 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
             </div>
           </div>
 
-          {/* Focal Stage: Clean Presentation Canvas */}
+          {/* Focal Stage: Live Creative Director Specification Preview */}
           <div className="mt-8 flex flex-col items-center">
-            <div
-              className={`relative flex w-full max-w-[340px] flex-col justify-between overflow-hidden rounded-2xl border border-[#e6e2d8] bg-[#fafaf7] p-5 shadow-sm sm:max-w-[380px] ${ratioStyle}`}
-            >
-              <div className="flex items-center justify-between text-xs text-[#5c5852]">
-                <span className="font-semibold text-[#171717]">
-                  {draft.styleName ?? selectedStyleItem?.styleName ?? "Custom Creative"}
-                </span>
-                <span>0{activeVariationSlot} / 03</span>
-              </div>
+            {activeSpec ? (
+              <div
+                className={`relative flex w-full max-w-[360px] flex-col justify-between overflow-hidden rounded-2xl border border-[#e6e2d8] p-6 shadow-sm transition-colors duration-300 sm:max-w-[400px] ${ratioStyle}`}
+                style={{
+                  backgroundColor: activeSpec.colors.background_hex,
+                  color: activeSpec.colors.text_primary_hex,
+                }}
+              >
+                {/* Eyebrow & Variation Tag */}
+                <div className="relative z-10 flex items-center justify-between gap-2">
+                  {activeSpec.copy.eyebrow ? (
+                    <span
+                      className="rounded-md px-2.5 py-1 font-display text-[11px] font-bold tracking-[0.14em] uppercase"
+                      style={{
+                        backgroundColor: activeSpec.colors.accent_hex,
+                        color:
+                          activeSpec.colors.accent_hex.toLowerCase() === "#3455db"
+                            ? "#FAFAF7"
+                            : "#171717",
+                      }}
+                    >
+                      {activeSpec.copy.eyebrow}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setFullscreenDraftOpen(true)}
+                    aria-label="Open full-screen preview"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#171717] shadow-xs hover:bg-white"
+                  >
+                    <Expand className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
 
-              {/* Real Uploaded Photo or Reference Preview (never fake AI pixels) */}
-              {draft.photoPreviewUrl || draft.referencePreviewUrl ? (
-                <div className="my-3 grid flex-1 gap-2 overflow-hidden">
-                  {draft.photoPreviewUrl ? (
-                    <div className="relative overflow-hidden rounded-xl border border-[#e6e2d8]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={draft.photoPreviewUrl}
-                        alt="Your uploaded photograph"
-                        className="h-full max-h-[260px] w-full object-cover"
-                      />
-                    </div>
-                  ) : null}
-                  {draft.referencePreviewUrl ? (
-                    <div className="flex items-center gap-2 rounded-xl border border-[#e6e2d8] bg-white p-2">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={draft.referencePreviewUrl}
-                        alt="Reference design uploaded"
-                        className="h-12 w-10 rounded object-cover"
-                      />
-                      <span className="text-xs font-medium text-[#171717]">
-                        Reference attached: {draft.referenceName ?? "Design"}
-                      </span>
-                    </div>
+                {/* Uploaded Photo Preview (Face Preserved) */}
+                {draft.photoPreviewUrl ? (
+                  <div
+                    className={`relative z-10 my-4 overflow-hidden border border-black/10 ${
+                      activeSpec.hierarchy.composition_type === "arched_portrait_frame"
+                        ? "rounded-t-full rounded-b-xl"
+                        : "rounded-xl"
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={draft.photoPreviewUrl}
+                      alt="Your uploaded photograph"
+                      className="max-h-[210px] w-full object-cover"
+                    />
+                  </div>
+                ) : null}
+
+                {/* Creative Director Headline & Supporting Text in Real Bundled Font */}
+                <div
+                  className="relative z-10 my-auto py-3"
+                  style={{ textAlign: activeSpec.typography.alignment }}
+                >
+                  <h2
+                    className="font-bold tracking-tight"
+                    style={{
+                      fontFamily: `"${activeSpec.typography.display_font}", "${activeSpec.typography.latin_companion}", sans-serif`,
+                      fontSize: activeSpec.language === "ml" || activeSpec.language === "mixed" ? "1.85rem" : "2rem",
+                      lineHeight: activeSpec.typography.line_height_display,
+                      color: activeSpec.colors.text_primary_hex,
+                    }}
+                  >
+                    {activeSpec.copy.headline}
+                  </h2>
+
+                  {activeSpec.copy.supporting_text ? (
+                    <p
+                      className="mt-3 text-sm"
+                      style={{
+                        fontFamily: `"${activeSpec.typography.body_font}", "${activeSpec.typography.latin_companion}", sans-serif`,
+                        lineHeight: activeSpec.typography.line_height_body,
+                        color: activeSpec.colors.text_secondary_hex,
+                      }}
+                    >
+                      {activeSpec.copy.supporting_text}
+                    </p>
                   ) : null}
                 </div>
-              ) : (
+
+                {/* Footer Badge & Typography Note */}
+                <div className="relative z-10 flex items-center justify-between gap-2 border-t border-current/15 pt-3 text-xs">
+                  <span className="truncate font-semibold">
+                    {activeSpec.copy.footer_badge ?? activeSpec.colors.palette_name}
+                  </span>
+                  <span className="shrink-0 opacity-75">
+                    {activeSpec.typography.display_font} + {activeSpec.typography.body_font}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div
+                className={`relative flex w-full max-w-[340px] flex-col justify-between overflow-hidden rounded-2xl border border-[#e6e2d8] bg-[#fafaf7] p-5 shadow-sm sm:max-w-[380px] ${ratioStyle}`}
+              >
+                <div className="flex items-center justify-between text-xs text-[#5c5852]">
+                  <span className="font-semibold text-[#171717]">
+                    {draft.styleName ?? selectedStyleItem?.styleName ?? "Custom Creative"}
+                  </span>
+                  <span>0{activeVariationSlot} / 03</span>
+                </div>
                 <div className="my-auto py-6 text-center">
                   <p className="font-display text-lg font-semibold text-[#171717]">
                     Ready to compose your idea
                   </p>
                   <p className="mt-2 font-ui text-xs leading-relaxed text-[#5c5852]">
-                    Your creative brief and target format are staged here. Automatic 3-variation
-                    rendering is scheduled for the upcoming creative engine release—no placeholder
-                    artwork is fabricated.
+                    Tap Regenerate below or enter a prompt on Create to run Creative Intelligence.
                   </p>
                 </div>
-              )}
+              </div>
+            )}
 
-              {/* Prompt Summary on Stage */}
-              <div className="rounded-xl border border-[#e6e2d8] bg-white p-3">
-                <p className="font-ui line-clamp-3 text-xs font-medium text-[#171717]">
-                  {draft.prompt.trim() || "No prompt text entered yet — tap Edit text to write one."}
+            {/* Art Direction Rationale Note */}
+            {activeSpec ? (
+              <div className="mt-4 max-w-xl text-center">
+                <p className="font-ui text-xs leading-relaxed text-[#5c5852]">
+                  <strong className="text-[#171717]">Creative direction:</strong>{" "}
+                  {activeSpec.design_rationale}
+                </p>
+                <p className="mt-1 font-ui text-[11px] text-[#8b867d]">
+                  Live typography &amp; copy blueprint from Engine 01–02. Full high-resolution PNG/JPEG
+                  render &amp; layout export activates in Milestones 03–04.
                 </p>
               </div>
+            ) : null}
 
-              <button
-                type="button"
-                onClick={() => setFullscreenDraftOpen(true)}
-                aria-label="Open full-screen preview"
-                className="absolute top-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#171717] shadow-xs hover:bg-white"
-              >
-                <Expand className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            {/* Minimal Studio Action Toolbar (Desktop & Mobile Friendly) */}
-            <div className="mt-7 flex w-full max-w-2xl flex-wrap items-center justify-center gap-2.5">
+            {/* Minimal Studio Action Toolbar */}
+            <div className="mt-6 flex w-full max-w-2xl flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setEditingText((prev) => !prev)}
@@ -271,22 +391,19 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
 
               <button
                 type="button"
-                onClick={() =>
-                  setStatusMessage(
-                    "Regeneration activates once the Creative Intelligence and Rendering engines ship in the next milestone."
-                  )
-                }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6e2d8] bg-[#fafaf7] px-3.5 py-2.5 text-xs font-semibold text-[#171717] hover:border-[#171717]"
+                disabled={isRefreshing}
+                onClick={() => refreshIntelligence()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6e2d8] bg-[#fafaf7] px-3.5 py-2.5 text-xs font-semibold text-[#171717] hover:border-[#171717] disabled:opacity-60"
               >
-                <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                <span>Regenerate</span>
+                <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} aria-hidden="true" />
+                <span>{isRefreshing ? "Updating..." : "Regenerate"}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() =>
                   setStatusMessage(
-                    "High-resolution PNG & JPEG export enables as soon as an artwork is rendered by the engine. You can download any curated gallery artwork below right now."
+                    "High-resolution 1080px PNG & JPEG export activates once Playwright rendering (Milestone 04) is wired. Curated artworks below can be downloaded right now."
                   )
                 }
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#171717] px-4 py-2.5 text-xs font-semibold text-[#fafaf7] transition-colors hover:bg-[#3455DB]"
@@ -296,11 +413,10 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
               </button>
             </div>
 
-            {/* Inline Drawers for Minimal Editing */}
             {editingText ? (
               <div className="mt-4 w-full max-w-xl rounded-2xl border border-[#e6e2d8] bg-[#fafaf7] p-4">
                 <label htmlFor="workspace-edit-text" className="block font-ui text-xs font-semibold text-[#171717]">
-                  Edit your creative text (English, മലയാളം, or Manglish)
+                  Edit prompt or exact quoted copy (English, മലയാളം, or Manglish)
                 </label>
                 <textarea
                   id="workspace-edit-text"
@@ -309,6 +425,18 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
                   onChange={(e) => setPrompt(e.target.value)}
                   className="mt-2 w-full rounded-xl border border-[#e6e2d8] bg-white p-3 text-sm text-[#171717] focus:border-[#171717] focus:outline-none"
                 />
+                <div className="mt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await refreshIntelligence({ prompt: draft.prompt });
+                      setEditingText(false);
+                    }}
+                    className="rounded-lg bg-[#171717] px-3.5 py-1.5 text-xs font-semibold text-[#fafaf7]"
+                  >
+                    Apply text
+                  </button>
+                </div>
               </div>
             ) : null}
 
@@ -318,9 +446,10 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
                   <button
                     key={fmt.key}
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       setFormatKey(fmt.key);
                       setResizeOpen(false);
+                      await refreshIntelligence({ formatKey: fmt.key });
                     }}
                     className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
                       fmt.key === draft.formatKey
@@ -340,9 +469,10 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       setSelectedStyle(item.id, item.styleName);
                       setStyleOpen(false);
+                      await refreshIntelligence({ styleId: item.category.toLowerCase().replace(/\s+/g, "_") });
                     }}
                     className={`overflow-hidden rounded-xl border p-1.5 text-left transition-colors ${
                       draft.styleId === item.id
@@ -509,10 +639,14 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl bg-[#fafaf7] p-6 text-[#171717]"
+            className="w-full max-w-md rounded-2xl p-6"
+            style={{
+              backgroundColor: activeSpec?.colors.background_hex ?? "#fafaf7",
+              color: activeSpec?.colors.text_primary_hex ?? "#171717",
+            }}
           >
             <div className="flex items-center justify-between">
-              <span className="font-display text-base font-bold">
+              <span className="font-display text-sm font-bold">
                 {activeFormat?.label} ({activeFormat?.width}×{activeFormat?.height})
               </span>
               <button
@@ -528,12 +662,23 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
               <img
                 src={draft.photoPreviewUrl}
                 alt="Uploaded photograph fullscreen preview"
-                className="mt-4 max-h-[65vh] w-full rounded-xl object-contain"
+                className="mt-4 max-h-[55vh] w-full rounded-xl object-contain"
               />
             ) : null}
-            <p className="mt-4 rounded-xl bg-white p-4 text-sm font-medium text-[#171717]">
-              {draft.prompt || "Empty creative prompt"}
-            </p>
+            <h3
+              className="mt-4 text-2xl font-bold"
+              style={{
+                fontFamily: activeSpec
+                  ? `"${activeSpec.typography.display_font}", "${activeSpec.typography.latin_companion}", sans-serif`
+                  : undefined,
+                lineHeight: activeSpec?.typography.line_height_display ?? 1.4,
+              }}
+            >
+              {activeSpec?.copy.headline ?? draft.prompt}
+            </h3>
+            {activeSpec?.copy.supporting_text ? (
+              <p className="mt-2 text-sm opacity-85">{activeSpec.copy.supporting_text}</p>
+            ) : null}
           </div>
         </div>
       ) : null}
