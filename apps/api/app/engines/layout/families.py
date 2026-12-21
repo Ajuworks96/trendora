@@ -150,15 +150,33 @@ def _stack_typography_in_box(
         box_width_px=box.width,
         max_height_px=headline_budget,
         preferred_font_px=pref_headline,
-        min_font_px=30,
+        min_font_px=24 if box.height < 420 else 26,
         line_height=spec.typography.line_height_display,
         requested_letter_spacing_em=-0.025 if not display_ml else 0.0,
         fonts_dir=fonts_dir,
         is_display_role=True,
     )
 
-    # Give any leftover headline height directly to supporting text!
-    supporting_budget = max(72.0, core_budget - fitted_headline.estimated_height_px)
+    # Give any leftover headline height directly to supporting text;
+    # if long headline didn't fit 60% budget, expand headline budget to up to 78% cleanly.
+    if not fitted_headline.fits_box and supporting:
+        expanded_headline_budget = core_budget * 0.78
+        fitted_headline = fit_text_block(
+            text=headline,
+            font_family=spec.typography.display_font,
+            fallback_families=[spec.typography.latin_companion, "Noto Sans Malayalam", "Inter"],
+            font_weight=700,
+            box_width_px=box.width,
+            max_height_px=expanded_headline_budget,
+            preferred_font_px=pref_headline,
+            min_font_px=22,
+            line_height=spec.typography.line_height_display,
+            requested_letter_spacing_em=-0.025 if not display_ml else 0.0,
+            fonts_dir=fonts_dir,
+            is_display_role=True,
+        )
+
+    supporting_budget = max(56.0, core_budget - fitted_headline.estimated_height_px)
     fitted_supporting = (
         fit_text_block(
             text=supporting,
@@ -168,7 +186,7 @@ def _stack_typography_in_box(
             box_width_px=box.width,
             max_height_px=supporting_budget,
             preferred_font_px=32 if box.height >= 420 else 26,
-            min_font_px=18,
+            min_font_px=15,
             line_height=spec.typography.line_height_body,
             requested_letter_spacing_em=0.0,
             fonts_dir=fonts_dir,
@@ -201,7 +219,7 @@ def _stack_typography_in_box(
         blocks.append(("eyebrow", h, fitted_eyebrow))
     if add_rule_above_headline:
         blocks.append(("rule", 3.0, None))
-    blocks.append(("headline", min(box.height * 0.68, fitted_headline.estimated_height_px), fitted_headline))
+    blocks.append(("headline", min(box.height * 0.78, fitted_headline.estimated_height_px), fitted_headline))
     if fitted_supporting is not None:
         blocks.append(("supporting_text", fitted_supporting.estimated_height_px, fitted_supporting))
     if fitted_footer is not None:
@@ -259,7 +277,7 @@ def _stack_typography_in_box(
         all_fonts = all_fonts and fit_res.font_verified
 
         if role == "eyebrow" and eyebrow_pill_color:
-            pill_w = min(box.width, max(180.0, len(fit_res.text_nfc) * fit_res.font_size_px * 0.68 + 36.0))
+            pill_w = min(box.width, max(190.0, len(fit_res.text_nfc) * fit_res.font_size_px * 0.80 + 44.0))
             pill_x = (
                 box.x
                 if align == "left"

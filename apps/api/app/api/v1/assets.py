@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse
 
 from app.core.config import get_settings
+from app.core.rate_limit import enforce_rate_limit
 from app.engines.composition.asset_ingest import (
     AssetValidationError,
     delete_asset,
@@ -78,6 +79,7 @@ def _extract_upload_payload(
 async def upload_asset(request: Request) -> AssetUploadResponse:
     """Securely ingest a user photo or reference design (magic-byte verified, EXIF stripped)."""
     settings = get_settings()
+    enforce_rate_limit(request, scope="upload", daily_limit=max(30, settings.daily_gen_limit_per_ip * 2))
     max_body_bytes = settings.max_upload_mb * 1024 * 1024 + 512 * 1024
     raw_body = await request.body()
     if len(raw_body) > max_body_bytes:

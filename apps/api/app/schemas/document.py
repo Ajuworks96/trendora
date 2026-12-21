@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import re
 from typing import Annotated, Literal, Optional, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.creative import (
     CreativeBrief,
@@ -12,6 +13,28 @@ from app.schemas.creative import (
     LanguageCode,
     VariationStrategy,
 )
+
+_SAFE_CSS_COLOR_RE = re.compile(
+    r"^(?:transparent|#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|"
+    r"rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)|"
+    r"rgba\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*(?:0|1|0?\.\d+)\s*\))$"
+)
+_SAFE_FONT_NAME_RE = re.compile(r"^[A-Za-z0-9 \-]{1,80}$")
+_SAFE_ASSET_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+
+
+def _validate_css_color(value: str) -> str:
+    cleaned = value.strip()
+    if not _SAFE_CSS_COLOR_RE.match(cleaned):
+        raise ValueError(f"Unsafe or unsupported CSS color token: {value!r}")
+    return cleaned
+
+
+def _validate_font_name(value: str) -> str:
+    cleaned = value.strip()
+    if not _SAFE_FONT_NAME_RE.match(cleaned):
+        raise ValueError(f"Unsafe or unsupported font family name: {value!r}")
+    return cleaned
 
 
 # ---------------------------------------------------------------------------
@@ -199,11 +222,23 @@ class ImageLayer(LayerBase):
     mask: MaskSpec = Field(default_factory=MaskSpec)
     treatment: StyleImageTreatment
 
+    @field_validator("asset_id")
+    @classmethod
+    def check_safe_asset_id(cls, val: Optional[str]) -> Optional[str]:
+        if val is not None and not _SAFE_ASSET_ID_RE.match(val):
+            raise ValueError("Invalid asset_id format.")
+        return val
+
 
 class GradientSpec(BaseModel):
     kind: Literal["linear", "radial"] = "linear"
-    angle_deg: float = 180.0
+    angle_deg: float = Field(ge=-360.0, le=360.0, default=180.0)
     stops: list[str] = Field(min_length=2)
+
+    @field_validator("stops")
+    @classmethod
+    def check_safe_stops(cls, vals: list[str]) -> list[str]:
+        return [_validate_css_color(v) for v in vals]
 
 
 class GradientLayer(LayerBase):
@@ -215,6 +250,11 @@ class StrokeSpec(BaseModel):
     color: str
     width_px: float = Field(ge=0)
 
+    @field_validator("color")
+    @classmethod
+    def check_safe_color(cls, val: str) -> str:
+        return _validate_css_color(val)
+
 
 class ShapeLayer(LayerBase):
     type: Literal["shape"] = "shape"
@@ -222,6 +262,11 @@ class ShapeLayer(LayerBase):
     fill: str = "transparent"
     stroke: Optional[StrokeSpec] = None
     border_radius_px: int = Field(ge=0, default=0)
+
+    @field_validator("fill")
+    @classmethod
+    def check_safe_fill(cls, val: str) -> str:
+        return _validate_css_color(val)
 
 
 class FrameLayer(LayerBase):
@@ -231,12 +276,22 @@ class FrameLayer(LayerBase):
     stroke: StrokeSpec
     border_radius_px: int = Field(ge=0, default=0)
 
+    @field_validator("fill")
+    @classmethod
+    def check_safe_fill(cls, val: str) -> str:
+        return _validate_css_color(val)
+
 
 class DecorativeLayer(LayerBase):
     type: Literal["decorative"] = "decorative"
     motif: Literal["hairline_rule", "tape_strip", "corner_mark", "dot_accent"]
     fill: str
     border_radius_px: int = Field(ge=0, default=0)
+
+    @field_validator("fill")
+    @classmethod
+    def check_safe_fill(cls, val: str) -> str:
+        return _validate_css_color(val)
 
 
 class TextLayerTypography(BaseModel):
@@ -248,6 +303,21 @@ class TextLayerTypography(BaseModel):
     letter_spacing_em: float = Field(ge=-0.06, le=0.25, default=0.0)
     color: str
     text_align: Literal["left", "center", "right"] = "left"
+
+    @field_validator("font_family")
+    @classmethod
+    def check_safe_font(cls, val: str) -> str:
+        return _validate_font_name(val)
+
+    @field_validator("fallback_families")
+    @classmethod
+    def check_safe_fallbacks(cls, vals: list[str]) -> list[str]:
+        return [_validate_font_name(v) for v in vals]
+
+    @field_validator("color")
+    @classmethod
+    def check_safe_color(cls, val: str) -> str:
+        return _validate_css_color(val)
 
 
 class TextLayer(LayerBase):
@@ -268,7 +338,12 @@ CreativeLayer = Annotated[
 class CanvasBackground(BaseModel):
     type: Literal["solid", "linear_gradient"] = "solid"
     colors: list[str] = Field(min_length=1)
-    angle_deg: float = 180.0
+    angle_deg: float = Field(ge=-360.0, le=360.0, default=180.0)
+
+    @field_validator("colors")
+    @classmethod
+    def check_safe_colors(cls, vals: list[str]) -> list[str]:
+        return [_validate_css_color(v) for v in vals]
 
 
 class GridCropBoxPx(BaseModel):
@@ -288,8 +363,8 @@ class DocumentSafeArea(BaseModel):
 
 class CanvasSpec(BaseModel):
     format_key: FormatKey
-    width: int = Field(ge=100)
-    height: int = Field(ge=100)
+    width: int = Field(ge=100, le=2500)
+    height: int = Field(ge=100, le=2500)
     unit: Literal["px"] = "px"
     background: CanvasBackground
     safe_area: DocumentSafeArea

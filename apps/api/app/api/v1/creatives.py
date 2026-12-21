@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse
 
 from app.core.config import get_settings
+from app.core.rate_limit import enforce_rate_limit
 from app.db.models import CreativeDocumentModel, CreativeRequestModel, CuratedStyleModel, SessionModel
 from app.db.session import get_session_factory
 from app.engines.composition.asset_ingest import AssetValidationError
@@ -91,6 +92,7 @@ def _persist_compose_best_effort(res: ComposeResponse, session_header: str) -> b
 def compose_creatives(payload: ComposeRequest, request: Request) -> ComposeResponse:
     """Compose 3 renderer-independent CreativeDocument v1.0.0 variations (Engines 01-05)."""
     settings = get_settings()
+    enforce_rate_limit(request, scope="compose", daily_limit=settings.daily_gen_limit_per_ip)
     try:
         result = compose_creative_suite(req=payload, settings=settings)
     except ValueError as exc:
@@ -131,9 +133,10 @@ def validate_creative_document_payload(raw_doc: dict[str, object]) -> DocumentVa
 
 
 @router.post("/export", response_model=ExportResponse)
-def export_creative_document(payload: ExportRequest) -> ExportResponse:
+def export_creative_document(payload: ExportRequest, request: Request) -> ExportResponse:
     """Validate via Engine 06 (Chromium DOM + pixel contrast) and export PNG/JPEG/SVG via Engine 07."""
     settings = get_settings()
+    enforce_rate_limit(request, scope="export", daily_limit=settings.daily_gen_limit_per_ip)
     storage = LocalStorageProvider(settings.storage_path)
 
     locked: list[str] = list(payload.locked_segments)
