@@ -4,12 +4,14 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Equal, Plus, Upload } from "lucide-react";
 import { useCreations } from "@/components/CreationsContext";
+import { uploadCreativeAsset } from "@/lib/api";
 
 export function MakeItMineSection() {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const { setReference, applyComposerPreset } = useCreations();
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
+  const [swatches, setSwatches] = useState<string[]>([]);
 
   function handleReferencePicked(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -19,24 +21,42 @@ export function MakeItMineSection() {
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setReference(reader.result, file.name);
-        applyComposerPreset({
-          prompt: "Create an original design inspired by my uploaded reference layout.",
-          formatKey: "instagram_portrait",
-          styleId: "make-it-mine",
-          styleName: "Make It Mine",
-        });
+    reader.onload = async () => {
+      if (typeof reader.result !== "string") return;
+      const localUrl = reader.result;
+      setReference(localUrl, file.name, null, null);
+      applyComposerPreset({
+        prompt: "Create an original design inspired by my uploaded reference layout.",
+        formatKey: "instagram_portrait",
+        styleId: "editorial",
+        styleName: "Make It Mine",
+      });
+      setUploadNotice("Analyzing reference palette and edge balance...");
+
+      const { data, error, unreachable } = await uploadCreativeAsset(file, "reference_design");
+      if (error && !unreachable) {
+        setReference(null, null, null, null);
+        setSwatches([]);
+        setUploadNotice(error);
+        return;
+      }
+
+      if (data?.reference_analysis) {
+        setReference(localUrl, file.name, data.asset_id, data.reference_analysis);
+        setSwatches(data.reference_analysis.extracted_palette_hex);
+        setUploadNotice(data.reference_analysis.note);
+      } else {
+        setSwatches([]);
         setUploadNotice(
-          "Reference image prepared in your Create workspace. Automated style analysis activates in an upcoming release."
+          "Reference image loaded locally. Connect your creative backend to extract palette and layout heuristics."
         );
-        if (window.location.pathname !== "/") {
-          router.push("/#create-composer");
-        } else {
-          const el = document.getElementById("create-composer");
-          el?.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
+      }
+
+      if (window.location.pathname !== "/") {
+        router.push("/#create-composer");
+      } else {
+        const el = document.getElementById("create-composer");
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
       }
     };
     reader.readAsDataURL(file);
@@ -83,12 +103,25 @@ export function MakeItMineSection() {
             </div>
 
             {uploadNotice ? (
-              <p
+              <div
                 role="status"
                 className="mt-4 rounded-xl border border-[#e6e2d8] bg-white px-4 py-3 text-xs font-medium text-[#171717]"
               >
-                {uploadNotice}
-              </p>
+                <p>{uploadNotice}</p>
+                {swatches.length > 0 ? (
+                  <div className="mt-2.5 flex items-center gap-2">
+                    <span className="text-[11px] text-[#5c5852]">Extracted palette:</span>
+                    {swatches.map((hex) => (
+                      <span
+                        key={hex}
+                        title={hex}
+                        className="h-5 w-5 rounded-full border border-black/15"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+              </div>
             ) : null}
           </div>
 

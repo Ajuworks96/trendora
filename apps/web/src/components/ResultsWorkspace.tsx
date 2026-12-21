@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowUpRight,
+  Code2,
   Download,
   Expand,
   Heart,
@@ -15,12 +16,14 @@ import {
   RefreshCw,
   Share2,
   SlidersHorizontal,
+  Trash2,
   Type,
 } from "lucide-react";
+import { CreativeDocumentStage } from "@/components/CreativeDocumentStage";
 import { useCreations } from "@/components/CreationsContext";
 import { CURATED_CREATIVES } from "@/data/curatedCreatives";
-import { analyzeCreativePrompt } from "@/lib/api";
-import type { CreativeSpecification, OutputFormatSpec } from "@/types/system";
+import { composeCreatives, deleteCreativeAsset, uploadCreativeAsset } from "@/lib/api";
+import type { CreativeDocument, CreativeSpecification, OutputFormatSpec } from "@/types/system";
 
 interface ResultsWorkspaceProps {
   formats: OutputFormatSpec[];
@@ -31,6 +34,15 @@ const STRATEGY_LABELS: Record<CreativeSpecification["variation_strategy"], strin
   editorial_clarity: "Editorial Clarity",
   visual_storyteller: "Visual Storyteller",
   bold_poster: "Bold Poster",
+};
+
+const FAMILY_LABELS: Record<string, string> = {
+  swiss_editorial_grid: "Editorial Grid",
+  full_bleed_atmospheric: "Atmospheric Bleed",
+  asymmetric_split_panel: "Split Panel",
+  arched_portrait_frame: "Arched Frame",
+  polaroid_scrapbook: "Scrapbook Print",
+  letterbox_cinema: "Cinema Frame",
 };
 
 export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspaceProps) {
@@ -45,40 +57,53 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
     openLightbox,
     applyComposerPreset,
     intelligenceResult,
-    setIntelligenceResult,
+    composeResult,
+    setComposeResult,
   } = useCreations();
 
   const [activeVariationSlot, setActiveVariationSlot] = useState<1 | 2 | 3>(1);
   const [editingText, setEditingText] = useState(false);
   const [resizeOpen, setResizeOpen] = useState(false);
   const [styleOpen, setStyleOpen] = useState(false);
+  const [inspectDocOpen, setInspectDocOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [fullscreenDraftOpen, setFullscreenDraftOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const replacePhotoRef = useRef<HTMLInputElement>(null);
 
-  const resolvedFormatKey = intelligenceResult?.brief.output_format ?? draft.formatKey;
+  const resolvedFormatKey =
+    composeResult?.brief.output_format ?? intelligenceResult?.brief.output_format ?? draft.formatKey;
   const activeFormat = formats.find((fmt) => fmt.key === resolvedFormatKey) ?? formats[0];
   const savedItems = CURATED_CREATIVES.filter((item) => savedIds.includes(item.id));
   const selectedStyleItem = CURATED_CREATIVES.find((item) => item.id === draft.styleId) ?? null;
 
   const activeSpec: CreativeSpecification | null =
+    composeResult?.variations.find((v) => v.variation_index === activeVariationSlot) ??
     intelligenceResult?.variations.find((v) => v.variation_index === activeVariationSlot) ??
+    composeResult?.variations[0] ??
     intelligenceResult?.variations[0] ??
     null;
 
+  const activeDocument: CreativeDocument | null =
+    composeResult?.documents.find((d) => d.variation_index === activeVariationSlot) ??
+    composeResult?.documents[0] ??
+    null;
+
   const hasActiveDraft =
+    Boolean(composeResult) ||
     Boolean(intelligenceResult) ||
     Boolean(draft.prompt.trim()) ||
     Boolean(draft.photoPreviewUrl) ||
+    Boolean(draft.photoAssetId) ||
     Boolean(draft.referencePreviewUrl) ||
     showWorkspaceFirst;
 
-  async function refreshIntelligence(overrides?: {
+  async function refreshComposition(overrides?: {
     prompt?: string;
     formatKey?: string;
     styleId?: string | null;
+    photoAssetId?: string | null;
     hasPhoto?: boolean;
   }) {
     const promptText =
@@ -86,12 +111,16 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
       "Create a polished social media creative using my uploaded photo";
     setIsRefreshing(true);
     setStatusMessage(null);
-    const { data, error } = await analyzeCreativePrompt({
+    const resolvedPhotoId =
+      overrides?.photoAssetId !== undefined ? overrides.photoAssetId : draft.photoAssetId;
+    const { data, error } = await composeCreatives({
       prompt: promptText,
       format_key: overrides?.formatKey ?? (draft.formatKey || "auto"),
       style_id: overrides?.styleId !== undefined ? overrides.styleId : draft.styleId,
-      has_user_photo: overrides?.hasPhoto ?? Boolean(draft.photoPreviewUrl),
-      has_reference_design: Boolean(draft.referencePreviewUrl),
+      photo_asset_id: resolvedPhotoId,
+      reference_asset_id: draft.referenceAssetId,
+      has_user_photo: overrides?.hasPhoto ?? Boolean(draft.photoPreviewUrl || resolvedPhotoId),
+      has_reference_design: Boolean(draft.referencePreviewUrl || draft.referenceAssetId),
       preserve_face: true,
     });
     setIsRefreshing(false);
@@ -100,7 +129,7 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
       return;
     }
     if (data) {
-      setIntelligenceResult(data);
+      setComposeResult(data);
     }
   }
 
@@ -113,13 +142,38 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
     }
     const reader = new FileReader();
     reader.onload = async () => {
-      if (typeof reader.result === "string") {
-        setPhoto(reader.result, file.name);
-        await refreshIntelligence({ hasPhoto: true });
-        setStatusMessage("Photo updated and face-safe creative specifications refreshed.");
+      if (typeof reader.result !== "string") return;
+      const localUrl = reader.result;
+      setIsRefreshing(true);
+      const { data: uploaded, error: uploadErr, unreachable } = await uploadCreativeAsset(
+        file,
+        "user_photo"
+      );
+      if (uploadErr && !unreachable) {
+        setIsRefreshing(false);
+        setStatusMessage(uploadErr);
+        return;
       }
+
+      const nextAssetId = uploaded?.asset_id ?? null;
+      setPhoto(localUrl, file.name, nextAssetId, uploaded?.low_resolution_warning ?? false);
+      await refreshComposition({ photoAssetId: nextAssetId, hasPhoto: true });
+      setStatusMessage(
+        uploaded?.low_resolution_warning
+          ? "Photo updated (note: low-resolution warning for large prints); face-safe layouts refreshed."
+          : "Photo processed without modifying your face and all 3 creative variations updated."
+      );
     };
     reader.readAsDataURL(file);
+  }
+
+  async function handleDeleteUploadedPhoto() {
+    if (draft.photoAssetId) {
+      await deleteCreativeAsset(draft.photoAssetId);
+    }
+    setPhoto(null, null, null, false);
+    await refreshComposition({ photoAssetId: null, hasPhoto: false });
+    setStatusMessage("Uploaded photograph deleted from workspace and storage.");
   }
 
   async function handleShareSaved(item: (typeof CURATED_CREATIVES)[number]) {
@@ -143,6 +197,15 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
     if (activeFormat.height / activeFormat.width < 1.4) return "aspect-[4/5] max-h-[520px]";
     return "aspect-[9/16] max-h-[560px]";
   })();
+
+  const lockedSegments =
+    composeResult?.brief.text_lock.locked_segments ??
+    intelligenceResult?.brief.text_lock.locked_segments ??
+    [];
+  const isTextLocked =
+    composeResult?.brief.text_lock.enabled ??
+    intelligenceResult?.brief.text_lock.enabled ??
+    false;
 
   return (
     <div className="mx-auto max-w-[1320px] px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
@@ -169,9 +232,13 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
             <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Creative variations">
               {([1, 2, 3] as const).map((slot) => {
                 const active = activeVariationSlot === slot;
-                const specForSlot = intelligenceResult?.variations.find(
-                  (v) => v.variation_index === slot
-                );
+                const docForSlot = composeResult?.documents.find((d) => d.variation_index === slot);
+                const specForSlot =
+                  composeResult?.variations.find((v) => v.variation_index === slot) ??
+                  intelligenceResult?.variations.find((v) => v.variation_index === slot);
+                const label = specForSlot
+                  ? `0${slot} • ${STRATEGY_LABELS[specForSlot.variation_strategy]}`
+                  : `Variation 0${slot}`;
                 return (
                   <button
                     key={slot}
@@ -185,16 +252,19 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
                         : "bg-[#f2efe9] text-[#5c5852] hover:text-[#171717]"
                     }`}
                   >
-                    {specForSlot
-                      ? `0${slot} • ${STRATEGY_LABELS[specForSlot.variation_strategy]}`
-                      : `Variation 0${slot}`}
+                    <span>{label}</span>
+                    {docForSlot ? (
+                      <span className={`ml-1.5 hidden text-[11px] sm:inline ${active ? "text-[#F6DF85]" : "text-[#8b867d]"}`}>
+                        ({FAMILY_LABELS[docForSlot.style_config.composition_family] ?? docForSlot.style_config.composition_family})
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#5c5852]">
-              {intelligenceResult?.brief.text_lock.enabled ? (
+              {isTextLocked ? (
                 <span className="inline-flex items-center gap-1 rounded-lg bg-[#DDD6FE] px-2.5 py-1 font-semibold text-[#171717]">
                   <Lock className="h-3 w-3" aria-hidden="true" />
                   <span>Exact text preserved</span>
@@ -207,102 +277,34 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
             </div>
           </div>
 
-          {/* Focal Stage: Live Creative Director Specification Preview */}
+          {/* Focal Stage: Proportional CreativeDocument v1.0.0 Canvas */}
           <div className="mt-8 flex flex-col items-center">
-            {activeSpec ? (
-              <div
-                className={`relative flex w-full max-w-[360px] flex-col justify-between overflow-hidden rounded-2xl border border-[#e6e2d8] p-6 shadow-sm transition-colors duration-300 sm:max-w-[400px] ${ratioStyle}`}
-                style={{
-                  backgroundColor: activeSpec.colors.background_hex,
-                  color: activeSpec.colors.text_primary_hex,
-                }}
-              >
-                {/* Eyebrow & Variation Tag */}
-                <div className="relative z-10 flex items-center justify-between gap-2">
-                  {activeSpec.copy.eyebrow ? (
-                    <span
-                      className="rounded-md px-2.5 py-1 font-display text-[11px] font-bold tracking-[0.14em] uppercase"
-                      style={{
-                        backgroundColor: activeSpec.colors.accent_hex,
-                        color:
-                          activeSpec.colors.accent_hex.toLowerCase() === "#3455db"
-                            ? "#FAFAF7"
-                            : "#171717",
-                      }}
-                    >
-                      {activeSpec.copy.eyebrow}
-                    </span>
-                  ) : (
-                    <span />
-                  )}
+            {activeDocument ? (
+              <div className="relative flex w-full flex-col items-center">
+                <div className="mb-3 flex w-full max-w-[540px] items-center justify-between text-xs text-[#5c5852]">
+                  <span>
+                    {FAMILY_LABELS[activeDocument.style_config.composition_family] ??
+                      activeDocument.style_config.composition_family}{" "}
+                    · {activeDocument.style_config.font_pairing.display} +{" "}
+                    {activeDocument.style_config.font_pairing.body}
+                  </span>
                   <button
                     type="button"
                     onClick={() => setFullscreenDraftOpen(true)}
                     aria-label="Open full-screen preview"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#171717] shadow-xs hover:bg-white"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#e6e2d8] bg-[#fafaf7] px-2.5 py-1 font-semibold text-[#171717] hover:border-[#171717]"
                   >
-                    <Expand className="h-4 w-4" aria-hidden="true" />
+                    <Expand className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Expand</span>
                   </button>
                 </div>
 
-                {/* Uploaded Photo Preview (Face Preserved) */}
-                {draft.photoPreviewUrl ? (
-                  <div
-                    className={`relative z-10 my-4 overflow-hidden border border-black/10 ${
-                      activeSpec.hierarchy.composition_type === "arched_portrait_frame"
-                        ? "rounded-t-full rounded-b-xl"
-                        : "rounded-xl"
-                    }`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={draft.photoPreviewUrl}
-                      alt="Your uploaded photograph"
-                      className="max-h-[210px] w-full object-cover"
-                    />
-                  </div>
-                ) : null}
-
-                {/* Creative Director Headline & Supporting Text in Real Bundled Font */}
-                <div
-                  className="relative z-10 my-auto py-3"
-                  style={{ textAlign: activeSpec.typography.alignment }}
-                >
-                  <h2
-                    className="font-bold tracking-tight"
-                    style={{
-                      fontFamily: `"${activeSpec.typography.display_font}", "${activeSpec.typography.latin_companion}", sans-serif`,
-                      fontSize: activeSpec.language === "ml" || activeSpec.language === "mixed" ? "1.85rem" : "2rem",
-                      lineHeight: activeSpec.typography.line_height_display,
-                      color: activeSpec.colors.text_primary_hex,
-                    }}
-                  >
-                    {activeSpec.copy.headline}
-                  </h2>
-
-                  {activeSpec.copy.supporting_text ? (
-                    <p
-                      className="mt-3 text-sm"
-                      style={{
-                        fontFamily: `"${activeSpec.typography.body_font}", "${activeSpec.typography.latin_companion}", sans-serif`,
-                        lineHeight: activeSpec.typography.line_height_body,
-                        color: activeSpec.colors.text_secondary_hex,
-                      }}
-                    >
-                      {activeSpec.copy.supporting_text}
-                    </p>
-                  ) : null}
-                </div>
-
-                {/* Footer Badge & Typography Note */}
-                <div className="relative z-10 flex items-center justify-between gap-2 border-t border-current/15 pt-3 text-xs">
-                  <span className="truncate font-semibold">
-                    {activeSpec.copy.footer_badge ?? activeSpec.colors.palette_name}
-                  </span>
-                  <span className="shrink-0 opacity-75">
-                    {activeSpec.typography.display_font} + {activeSpec.typography.body_font}
-                  </span>
-                </div>
+                <CreativeDocumentStage
+                  document={activeDocument}
+                  fallbackPhotoUrl={draft.photoPreviewUrl}
+                  maxWidthPx={activeDocument.canvas.width > activeDocument.canvas.height ? 720 : 420}
+                  maxHeightPx={560}
+                />
               </div>
             ) : (
               <div
@@ -319,28 +321,51 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
                     Ready to compose your idea
                   </p>
                   <p className="mt-2 font-ui text-xs leading-relaxed text-[#5c5852]">
-                    Tap Regenerate below or enter a prompt on Create to run Creative Intelligence.
+                    Tap Regenerate below or compose from the Create screen to render all 3 layouts.
                   </p>
                 </div>
               </div>
             )}
+
+            {/* Make It Mine Reference Palette Strip (when active) */}
+            {composeResult?.reference_analysis ? (
+              <div className="mt-5 flex w-full max-w-xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6e2d8] bg-[#fafaf7] px-4 py-3 text-xs">
+                <div>
+                  <span className="font-semibold text-[#171717]">Make It Mine palette:</span>{" "}
+                  <span className="text-[#5c5852]">
+                    {composeResult.reference_analysis.brightness_polarity} ·{" "}
+                    {composeResult.reference_analysis.dominant_visual_zone} focus (Pillow CV)
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {composeResult.reference_analysis.extracted_palette_hex.map((hex) => (
+                    <span
+                      key={hex}
+                      title={hex}
+                      className="h-5 w-5 rounded-full border border-black/15"
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : null}
 
             {/* Art Direction Rationale Note */}
             {activeSpec ? (
               <div className="mt-4 max-w-xl text-center">
                 <p className="font-ui text-xs leading-relaxed text-[#5c5852]">
                   <strong className="text-[#171717]">Creative direction:</strong>{" "}
-                  {activeSpec.design_rationale}
+                  {activeDocument?.design_rationale || activeSpec.design_rationale}
                 </p>
                 <p className="mt-1 font-ui text-[11px] text-[#8b867d]">
-                  Live typography &amp; copy blueprint from Engine 01–02. Full high-resolution PNG/JPEG
-                  render &amp; layout export activates in Milestones 03–04.
+                  Multi-layer layout composition (Engines 01–05). Server-side 1080px Playwright PNG/JPEG
+                  export activates in Milestone 04.
                 </p>
               </div>
             ) : null}
 
             {/* Minimal Studio Action Toolbar */}
-            <div className="mt-6 flex w-full max-w-2xl flex-wrap items-center justify-center gap-2.5">
+            <div className="mt-6 flex w-full max-w-3xl flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setEditingText((prev) => !prev)}
@@ -363,8 +388,19 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6e2d8] bg-[#fafaf7] px-3.5 py-2.5 text-xs font-semibold text-[#171717] hover:border-[#171717]"
               >
                 <ImagePlus className="h-4 w-4 text-[#FF765F]" aria-hidden="true" />
-                <span>Replace photo</span>
+                <span>{draft.photoPreviewUrl || draft.photoAssetId ? "Replace photo" : "Add photo"}</span>
               </button>
+
+              {draft.photoPreviewUrl || draft.photoAssetId ? (
+                <button
+                  type="button"
+                  onClick={handleDeleteUploadedPhoto}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6e2d8] bg-[#fafaf7] px-3.5 py-2.5 text-xs font-semibold text-[#171717] hover:border-[#FF765F]"
+                >
+                  <Trash2 className="h-4 w-4 text-[#FF765F]" aria-hidden="true" />
+                  <span>Delete photo</span>
+                </button>
+              ) : null}
 
               <button
                 type="button"
@@ -393,7 +429,7 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
               <button
                 type="button"
                 disabled={isRefreshing}
-                onClick={() => refreshIntelligence()}
+                onClick={() => refreshComposition()}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6e2d8] bg-[#fafaf7] px-3.5 py-2.5 text-xs font-semibold text-[#171717] hover:border-[#171717] disabled:opacity-60"
               >
                 <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} aria-hidden="true" />
@@ -404,7 +440,7 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
                 type="button"
                 onClick={() =>
                   setStatusMessage(
-                    "High-resolution 1080px PNG & JPEG export activates once Playwright rendering (Milestone 04) is wired. Curated artworks below can be downloaded right now."
+                    "High-resolution 1080px Playwright PNG & JPEG rendering activates in Milestone 04. Curated gallery inspirations below can be downloaded right now."
                   )
                 }
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#171717] px-4 py-2.5 text-xs font-semibold text-[#fafaf7] transition-colors hover:bg-[#3455DB]"
@@ -430,7 +466,7 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
                   <button
                     type="button"
                     onClick={async () => {
-                      await refreshIntelligence({ prompt: draft.prompt });
+                      await refreshComposition({ prompt: draft.prompt });
                       setEditingText(false);
                     }}
                     className="rounded-lg bg-[#171717] px-3.5 py-1.5 text-xs font-semibold text-[#fafaf7]"
@@ -450,7 +486,7 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
                     onClick={async () => {
                       setFormatKey(fmt.key);
                       setResizeOpen(false);
-                      await refreshIntelligence({ formatKey: fmt.key });
+                      await refreshComposition({ formatKey: fmt.key });
                     }}
                     className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
                       fmt.key === draft.formatKey
@@ -473,7 +509,7 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
                     onClick={async () => {
                       setSelectedStyle(item.id, item.styleName);
                       setStyleOpen(false);
-                      await refreshIntelligence({ styleId: item.category.toLowerCase().replace(/\s+/g, "_") });
+                      await refreshComposition({ styleId: item.id });
                     }}
                     className={`overflow-hidden rounded-xl border p-1.5 text-left transition-colors ${
                       draft.styleId === item.id
@@ -492,6 +528,50 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
                     </span>
                   </button>
                 ))}
+              </div>
+            ) : null}
+
+            {/* Optional Creative Document v1.0.0 Inspector */}
+            {activeDocument ? (
+              <div className="mt-5 w-full max-w-2xl text-center">
+                <button
+                  type="button"
+                  onClick={() => setInspectDocOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 font-ui text-xs font-medium text-[#5c5852] hover:text-[#171717]"
+                >
+                  <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{inspectDocOpen ? "Hide document blueprint" : "View document schema & layout checks"}</span>
+                </button>
+
+                {inspectDocOpen ? (
+                  <div className="mt-3 rounded-2xl border border-[#e6e2d8] bg-[#fafaf7] p-4 text-left text-xs text-[#171717]">
+                    <div className="flex flex-wrap gap-2">
+                      <span className="rounded-md bg-white px-2 py-1 border border-[#e6e2d8]">
+                        Schema v{activeDocument.schema_version}
+                      </span>
+                      <span className="rounded-md bg-white px-2 py-1 border border-[#e6e2d8]">
+                        Safe area: {activeDocument.validation_results.checks.safe_area_compliant ? "OK" : "Warn"}
+                      </span>
+                      <span className="rounded-md bg-white px-2 py-1 border border-[#e6e2d8]">
+                        Zero overlaps: {activeDocument.validation_results.checks.no_text_group_overlaps ? "OK" : "Warn"}
+                      </span>
+                      <span className="rounded-md bg-white px-2 py-1 border border-[#e6e2d8]">
+                        Face safe: {activeDocument.validation_results.checks.face_avoidance_verified ? "OK" : "Warn"}
+                      </span>
+                      <span className="rounded-md bg-white px-2 py-1 border border-[#e6e2d8]">
+                        Fonts verified: {activeDocument.validation_results.checks.fonts_verified ? "OK" : "Fallback"}
+                      </span>
+                      {lockedSegments.length > 0 ? (
+                        <span className="rounded-md bg-[#DDD6FE] px-2 py-1">
+                          Locked: {lockedSegments.join(", ")}
+                        </span>
+                      ) : null}
+                    </div>
+                    <pre className="mt-3 max-h-60 overflow-auto rounded-xl bg-[#171717] p-3 text-[11px] leading-relaxed text-[#fafaf7]">
+                      {JSON.stringify(activeDocument, null, 2)}
+                    </pre>
+                  </div>
+                ) : null}
               </div>
             ) : null}
 
@@ -630,7 +710,7 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
       </section>
 
       {/* Fullscreen Stage Modal */}
-      {fullscreenDraftOpen ? (
+      {fullscreenDraftOpen && activeDocument ? (
         <div
           role="dialog"
           aria-modal="true"
@@ -640,46 +720,26 @@ export function ResultsWorkspace({ formats, showWorkspaceFirst }: ResultsWorkspa
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl p-6"
-            style={{
-              backgroundColor: activeSpec?.colors.background_hex ?? "#fafaf7",
-              color: activeSpec?.colors.text_primary_hex ?? "#171717",
-            }}
+            className="flex w-full max-w-3xl flex-col items-center gap-3 rounded-2xl bg-[#fafaf7] p-4 sm:p-6"
           >
-            <div className="flex items-center justify-between">
-              <span className="font-display text-sm font-bold">
+            <div className="flex w-full items-center justify-between">
+              <span className="font-display text-sm font-bold text-[#171717]">
                 {activeFormat?.label} ({activeFormat?.width}×{activeFormat?.height})
               </span>
               <button
                 type="button"
                 onClick={() => setFullscreenDraftOpen(false)}
-                className="rounded-lg bg-[#171717] px-3 py-1 text-xs font-semibold text-[#fafaf7]"
+                className="rounded-lg bg-[#171717] px-3 py-1.5 text-xs font-semibold text-[#fafaf7]"
               >
                 Close
               </button>
             </div>
-            {draft.photoPreviewUrl ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={draft.photoPreviewUrl}
-                alt="Uploaded photograph fullscreen preview"
-                className="mt-4 max-h-[55vh] w-full rounded-xl object-contain"
-              />
-            ) : null}
-            <h3
-              className="mt-4 text-2xl font-bold"
-              style={{
-                fontFamily: activeSpec
-                  ? `"${activeSpec.typography.display_font}", "${activeSpec.typography.latin_companion}", sans-serif`
-                  : undefined,
-                lineHeight: activeSpec?.typography.line_height_display ?? 1.4,
-              }}
-            >
-              {activeSpec?.copy.headline ?? draft.prompt}
-            </h3>
-            {activeSpec?.copy.supporting_text ? (
-              <p className="mt-2 text-sm opacity-85">{activeSpec.copy.supporting_text}</p>
-            ) : null}
+            <CreativeDocumentStage
+              document={activeDocument}
+              fallbackPhotoUrl={draft.photoPreviewUrl}
+              maxWidthPx={760}
+              maxHeightPx={680}
+            />
           </div>
         </div>
       ) : null}

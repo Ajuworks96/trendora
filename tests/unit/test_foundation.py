@@ -84,8 +84,10 @@ def test_capabilities_and_formats_endpoints() -> None:
     assert caps["bundled_fonts_count"] == 19
     assert len(caps["engines"]) == 7
     ready_ids = {e["id"] for e in caps["engines"] if e["status"] == "ready"}
+    foundation_ids = {e["id"] for e in caps["engines"] if e["status"] == "foundation_only"}
     scheduled_ids = {e["id"] for e in caps["engines"] if e["status"] == "scheduled"}
-    assert ready_ids == {"engine_01", "engine_02"}
-    assert scheduled_ids == {"engine_03", "engine_04", "engine_05", "engine_06", "engine_07"}
+    assert ready_ids == {"engine_01", "engine_02", "engine_03", "engine_04"}
+    assert foundation_ids == {"engine_05"}
+    assert scheduled_ids == {"engine_06", "engine_07"}
     assert res_caps.headers["x-content-type-options"] == "nosniff"
     assert res_caps.headers["x-frame-options"] == "DENY"

@@ -20,9 +20,9 @@ router = APIRouter(tags=["system"])
 MVP_ENGINES: list[EngineStatus] = [
     EngineStatus(id="engine_01", name="Intent Understanding", milestone="Milestone 02", status="ready"),
     EngineStatus(id="engine_02", name="AI Creative Director", milestone="Milestone 02", status="ready"),
-    EngineStatus(id="engine_03", name="Intelligent Layout Engine", milestone="Milestone 03", status="scheduled"),
-    EngineStatus(id="engine_04", name="Visual Composition Engine", milestone="Milestone 03", status="scheduled"),
-    EngineStatus(id="engine_05", name="Typography Engine", milestone="Milestone 04", status="scheduled"),
+    EngineStatus(id="engine_03", name="Intelligent Layout Engine", milestone="Milestone 03", status="ready"),
+    EngineStatus(id="engine_04", name="Visual Composition Engine", milestone="Milestone 03", status="ready"),
+    EngineStatus(id="engine_05", name="Typography Engine", milestone="Milestone 03-04", status="foundation_only"),
     EngineStatus(id="engine_06", name="Creative Quality Inspector", milestone="Milestone 04", status="scheduled"),
     EngineStatus(id="engine_07", name="Export Engine", milestone="Milestone 04", status="scheduled"),
 ]

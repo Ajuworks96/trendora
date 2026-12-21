@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useCreations } from "@/components/CreationsContext";
 import { CURATED_CREATIVES, SURPRISE_PROMPTS } from "@/data/curatedCreatives";
-import { analyzeCreativePrompt } from "@/lib/api";
+import { composeCreatives, uploadCreativeAsset } from "@/lib/api";
 import type { OutputFormatSpec } from "@/types/system";
 
 interface HeroComposerProps {
@@ -40,7 +40,7 @@ export function HeroComposer({ formats }: HeroComposerProps) {
     recentPrompts,
     recordPromptRun,
     openLightbox,
-    setIntelligenceResult,
+    setComposeResult,
   } = useCreations();
 
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
@@ -49,6 +49,7 @@ export function HeroComposer({ formats }: HeroComposerProps) {
   const [composerHint, setComposerHint] = useState<string | null>(null);
   const [surpriseCursor, setSurpriseCursor] = useState(0);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isUploadingAsset, setIsUploadingAsset] = useState(false);
 
   const photoInputRef = useRef<HTMLInputElement>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
@@ -78,7 +79,7 @@ export function HeroComposer({ formats }: HeroComposerProps) {
       ? null
       : formats.find((item) => item.key === draft.formatKey) ?? formats[0];
 
-  function handleImageSelected(file: File | undefined, kind: "photo" | "reference") {
+  async function handleImageSelected(file: File | undefined, kind: "photo" | "reference") {
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setComposerHint("Please choose a PNG, JPEG, or WebP image.");
@@ -89,13 +90,48 @@ export function HeroComposer({ formats }: HeroComposerProps) {
       return;
     }
     setComposerHint(null);
+
     const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
+    reader.onload = async () => {
+      const localPreview = typeof reader.result === "string" ? reader.result : null;
+      if (!localPreview) return;
+
+      if (kind === "photo") {
+        setPhoto(localPreview, file.name, null, false);
+      } else {
+        setReference(localPreview, file.name, null, null);
+      }
+
+      setIsUploadingAsset(true);
+      const { data, error, unreachable } = await uploadCreativeAsset(
+        file,
+        kind === "photo" ? "user_photo" : "reference_design"
+      );
+      setIsUploadingAsset(false);
+
+      if (error && !unreachable) {
         if (kind === "photo") {
-          setPhoto(reader.result, file.name);
+          setPhoto(null, null, null, false);
         } else {
-          setReference(reader.result, file.name);
+          setReference(null, null, null, null);
+        }
+        setComposerHint(error);
+        return;
+      }
+
+      if (data) {
+        if (kind === "photo") {
+          setPhoto(localPreview, file.name, data.asset_id, data.low_resolution_warning);
+          if (data.low_resolution_warning) {
+            setComposerHint("Note: This image is below 720px; smaller inset frames will preserve sharpness.");
+          }
+        } else {
+          setReference(localPreview, file.name, data.asset_id, data.reference_analysis);
+          if (data.reference_analysis) {
+            setComposerHint(
+              `Make It Mine analyzed reference polarity (${data.reference_analysis.brightness_polarity}) and ${data.reference_analysis.dominant_visual_zone} visual focus.`
+            );
+          }
         }
       }
     };
@@ -138,12 +174,14 @@ export function HeroComposer({ formats }: HeroComposerProps) {
 
     setIsAnalyzing(true);
     setComposerHint(null);
-    const { data, error } = await analyzeCreativePrompt({
+    const { data, error } = await composeCreatives({
       prompt: promptForEngine,
       format_key: draft.formatKey || "auto",
       style_id: draft.styleId,
-      has_user_photo: Boolean(draft.photoPreviewUrl),
-      has_reference_design: Boolean(draft.referencePreviewUrl),
+      photo_asset_id: draft.photoAssetId,
+      reference_asset_id: draft.referenceAssetId,
+      has_user_photo: Boolean(draft.photoPreviewUrl || draft.photoAssetId),
+      has_reference_design: Boolean(draft.referencePreviewUrl || draft.referenceAssetId),
       preserve_face: true,
     });
     setIsAnalyzing(false);
@@ -153,7 +191,7 @@ export function HeroComposer({ formats }: HeroComposerProps) {
       return;
     }
     if (data) {
-      setIntelligenceResult(data);
+      setComposeResult(data);
     }
     router.push("/creations?view=workspace");
   }
@@ -451,10 +489,16 @@ export function HeroComposer({ formats }: HeroComposerProps) {
 
                   <button
                     type="submit"
-                    disabled={isAnalyzing}
+                    disabled={isAnalyzing || isUploadingAsset}
                     className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#171717] px-5 py-2.5 text-sm font-semibold text-[#fafaf7] transition-colors hover:bg-[#3455DB] disabled:opacity-60 sm:flex-initial"
                   >
-                    <span>{isAnalyzing ? "Preparing..." : "Create"}</span>
+                    <span>
+                      {isUploadingAsset
+                        ? "Processing image..."
+                        : isAnalyzing
+                        ? "Composing..."
+                        : "Create"}
+                    </span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>

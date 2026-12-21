@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     storage_root: str = str(REPO_ROOT / ".local" / "storage")
     font_dir: str = str(REPO_ROOT / "packages" / "fonts")
     schemas_dir: str = str(REPO_ROOT / "packages" / "schemas")
+    styles_dir: str = str(REPO_ROOT / "packages" / "styles")
     max_upload_mb: int = Field(default=15, ge=1, le=50)
     max_image_pixels: int = Field(default=36_000_000, ge=1_000_000, le=100_000_000)
     asset_retention_hours: int = Field(default=24, ge=1, le=720)
@@ -58,7 +59,7 @@ class Settings(BaseSettings):
     vision_provider: Literal["heuristic_cv", "ollama_vlm"] = "heuristic_cv"
     enable_rembg: bool = False
 
-    @field_validator("storage_root", "font_dir", "schemas_dir", mode="before")
+    @field_validator("storage_root", "font_dir", "schemas_dir", "styles_dir", mode="before")
     @classmethod
     def resolve_relative_paths(cls, value: str) -> str:
         path = Path(value)
@@ -81,6 +82,10 @@ class Settings(BaseSettings):
     @property
     def schemas_path(self) -> Path:
         return Path(self.schemas_dir)
+
+    @property
+    def styles_path(self) -> Path:
+        return Path(self.styles_dir)
 
 
 @lru_cache

@@ -3,7 +3,9 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from pathlib import Path
+from typing import Optional
 
+from app.schemas.document import CuratedStyleDefinition, StylesResponse
 from app.schemas.system import FontFamilyInfo, FontFileEntry, FontsResponse, FormatsResponse, OutputFormatSpec
 
 
@@ -13,6 +15,29 @@ def load_output_formats(schemas_dir: str) -> FormatsResponse:
     raw = json.loads(path.read_text(encoding="utf-8"))
     formats = [OutputFormatSpec(**item) for item in raw.get("formats", [])]
     return FormatsResponse(schema_version=raw.get("schema_version", "1.0.0"), formats=formats)
+
+
+@lru_cache
+def load_curated_styles(styles_dir: str) -> StylesResponse:
+    path = Path(styles_dir) / "styles.v1.json"
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    return StylesResponse.model_validate(raw)
+
+
+def get_style_by_id(
+    styles_dir: str,
+    style_id_or_category: Optional[str],
+    fallback_category: Optional[str] = None,
+) -> CuratedStyleDefinition:
+    catalog = load_curated_styles(styles_dir)
+    for candidate in (style_id_or_category, fallback_category):
+        if not candidate:
+            continue
+        normalized = candidate.strip().lower().replace("-", "_")
+        for style in catalog.styles:
+            if style.style_id == normalized or style.category == normalized:
+                return style
+    return catalog.styles[0]
 
 
 def load_bundled_fonts(font_dir: str) -> FontsResponse:

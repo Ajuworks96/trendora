@@ -1,0 +1,710 @@
+{
+  "schema_version": "1.0.0",
+  "source": "curated_in_house",
+  "styles": [
+    {
+      "style_id": "cinematic",
+      "name": "Act II Cinema",
+      "category": "cinematic",
+      "description": "High-contrast 35mm monochrome or chiaroscuro framing with dramatic lower-third typography.",
+      "typography_rules": {
+        "latin_display": "Playfair Display",
+        "latin_body": "Inter",
+        "malayalam_display": "Noto Serif Malayalam",
+        "malayalam_body": "Noto Sans Malayalam",
+        "headline_weight": 700,
+        "display_tracking_em": -0.02
+      },
+      "color_palette_rules": {
+        "background_hex": "#0E0E0D",
+        "surface_hex": "#1C1C1A",
+        "text_primary_hex": "#FAFAF7",
+        "text_secondary_hex": "#B8B5AE",
+        "accent_hex": "#F6DF85",
+        "polarity": "dark"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 32,
+        "max_decorative_layers": 2,
+        "require_scrim_over_photo": true,
+        "prefer_letterbox": true
+      },
+      "layout_possibilities": ["letterbox_cinema", "full_bleed_atmospheric", "swiss_editorial_grid"],
+      "image_treatment": {
+        "preset": "cinematic_noir",
+        "grayscale": true,
+        "contrast": 1.18,
+        "brightness": 0.94,
+        "saturation": 0.0,
+        "vignette": 0.35
+      },
+      "spacing_rules": {
+        "min_gutter_px": 28,
+        "inner_padding_px": 48,
+        "line_height_ml": 1.44,
+        "line_height_latin": 1.08
+      },
+      "suitable_categories": ["cinematic", "editorial", "retro_film", "personal_branding"]
+    },
+    {
+      "style_id": "minimal_luxury",
+      "name": "Quiet Atelier",
+      "category": "minimal_luxury",
+      "description": "Generous ivory or obsidian negative space with fine hairline frames and poised serif proportions.",
+      "typography_rules": {
+        "latin_display": "Playfair Display",
+        "latin_body": "Inter",
+        "malayalam_display": "Arima",
+        "malayalam_body": "Manjari",
+        "headline_weight": 600,
+        "display_tracking_em": -0.02
+      },
+      "color_palette_rules": {
+        "background_hex": "#FAFAF7",
+        "surface_hex": "#F2EFE9",
+        "text_primary_hex": "#171717",
+        "text_secondary_hex": "#5C5852",
+        "accent_hex": "#C99A5B",
+        "polarity": "warm_neutral"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 40,
+        "max_decorative_layers": 2,
+        "require_scrim_over_photo": false,
+        "prefer_letterbox": false
+      },
+      "layout_possibilities": ["swiss_editorial_grid", "asymmetric_split_panel", "full_bleed_atmospheric"],
+      "image_treatment": {
+        "preset": "warm_editorial",
+        "grayscale": false,
+        "contrast": 1.04,
+        "brightness": 1.02,
+        "saturation": 0.92,
+        "vignette": 0.08
+      },
+      "spacing_rules": {
+        "min_gutter_px": 32,
+        "inner_padding_px": 56,
+        "line_height_ml": 1.45,
+        "line_height_latin": 1.12
+      },
+      "suitable_categories": ["minimal_luxury", "product_advertising", "fashion", "editorial"]
+    },
+    {
+      "style_id": "editorial",
+      "name": "Print Issue",
+      "category": "editorial",
+      "description": "Asymmetric Swiss grid balancing clean rule lines, eyebrow tags, and restrained photographic framing.",
+      "typography_rules": {
+        "latin_display": "Playfair Display",
+        "latin_body": "DM Sans",
+        "malayalam_display": "Arima",
+        "malayalam_body": "Noto Sans Malayalam",
+        "headline_weight": 700,
+        "display_tracking_em": -0.025
+      },
+      "color_palette_rules": {
+        "background_hex": "#FAFAF7",
+        "surface_hex": "#F2EFE9",
+        "text_primary_hex": "#171717",
+        "text_secondary_hex": "#5C5852",
+        "accent_hex": "#FF765F",
+        "polarity": "warm_neutral"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 36,
+        "max_decorative_layers": 3,
+        "require_scrim_over_photo": false,
+        "prefer_letterbox": false
+      },
+      "layout_possibilities": ["swiss_editorial_grid", "asymmetric_split_panel", "full_bleed_atmospheric"],
+      "image_treatment": {
+        "preset": "studio_clean",
+        "grayscale": false,
+        "contrast": 1.06,
+        "brightness": 1.0,
+        "saturation": 0.98,
+        "vignette": 0.05
+      },
+      "spacing_rules": {
+        "min_gutter_px": 28,
+        "inner_padding_px": 48,
+        "line_height_ml": 1.44,
+        "line_height_latin": 1.08
+      },
+      "suitable_categories": ["editorial", "personal_branding", "fashion", "magazine_cover"]
+    },
+    {
+      "style_id": "retro_film",
+      "name": "Portra 400",
+      "category": "retro_film",
+      "description": "Sun-warmed analog frame borders with subtle grain warmth and archival film metadata.",
+      "typography_rules": {
+        "latin_display": "Space Grotesk",
+        "latin_body": "Manrope",
+        "malayalam_display": "Uroob",
+        "malayalam_body": "Meera",
+        "headline_weight": 700,
+        "display_tracking_em": -0.02
+      },
+      "color_palette_rules": {
+        "background_hex": "#F2EBE0",
+        "surface_hex": "#E8DFD1",
+        "text_primary_hex": "#171717",
+        "text_secondary_hex": "#6D6358",
+        "accent_hex": "#FF765F",
+        "polarity": "warm_neutral"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 28,
+        "max_decorative_layers": 3,
+        "require_scrim_over_photo": false,
+        "prefer_letterbox": false
+      },
+      "layout_possibilities": ["polaroid_scrapbook", "letterbox_cinema", "swiss_editorial_grid"],
+      "image_treatment": {
+        "preset": "portra_film",
+        "grayscale": false,
+        "contrast": 0.96,
+        "brightness": 1.03,
+        "saturation": 0.88,
+        "vignette": 0.18
+      },
+      "spacing_rules": {
+        "min_gutter_px": 24,
+        "inner_padding_px": 44,
+        "line_height_ml": 1.44,
+        "line_height_latin": 1.06
+      },
+      "suitable_categories": ["retro_film", "nostalgia", "travel", "scrapbook"]
+    },
+    {
+      "style_id": "magazine_cover",
+      "name": "Atelier Cover",
+      "category": "magazine_cover",
+      "description": "High-fashion masthead composition with portrait subject priority and crisp coral badge accents.",
+      "typography_rules": {
+        "latin_display": "Playfair Display",
+        "latin_body": "DM Sans",
+        "malayalam_display": "Gayathri",
+        "malayalam_body": "Manjari",
+        "headline_weight": 700,
+        "display_tracking_em": -0.03
+      },
+      "color_palette_rules": {
+        "background_hex": "#141311",
+        "surface_hex": "#23201B",
+        "text_primary_hex": "#FAFAF7",
+        "text_secondary_hex": "#D6CEC0",
+        "accent_hex": "#FF765F",
+        "polarity": "dark"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 24,
+        "max_decorative_layers": 2,
+        "require_scrim_over_photo": true,
+        "prefer_letterbox": false
+      },
+      "layout_possibilities": ["full_bleed_atmospheric", "swiss_editorial_grid", "asymmetric_split_panel"],
+      "image_treatment": {
+        "preset": "studio_clean",
+        "grayscale": false,
+        "contrast": 1.1,
+        "brightness": 1.01,
+        "saturation": 1.0,
+        "vignette": 0.2
+      },
+      "spacing_rules": {
+        "min_gutter_px": 24,
+        "inner_padding_px": 40,
+        "line_height_ml": 1.42,
+        "line_height_latin": 0.98
+      },
+      "suitable_categories": ["magazine_cover", "fashion", "personal_branding", "cinematic"]
+    },
+    {
+      "style_id": "scrapbook",
+      "name": "Coastal Polaroid",
+      "category": "scrapbook",
+      "description": "Tactile layered pastel paper backdrop with slightly tilted instant print frame and warm memory tags.",
+      "typography_rules": {
+        "latin_display": "DM Sans",
+        "latin_body": "Inter",
+        "malayalam_display": "Chilanka",
+        "malayalam_body": "Manjari",
+        "headline_weight": 700,
+        "display_tracking_em": -0.015
+      },
+      "color_palette_rules": {
+        "background_hex": "#DDD6FE",
+        "surface_hex": "#FAFAF7",
+        "text_primary_hex": "#171717",
+        "text_secondary_hex": "#4A4554",
+        "accent_hex": "#B8DDAD",
+        "polarity": "light"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 28,
+        "max_decorative_layers": 4,
+        "require_scrim_over_photo": false,
+        "prefer_letterbox": false
+      },
+      "layout_possibilities": ["polaroid_scrapbook", "arched_portrait_frame", "swiss_editorial_grid"],
+      "image_treatment": {
+        "preset": "portra_film",
+        "grayscale": false,
+        "contrast": 1.02,
+        "brightness": 1.04,
+        "saturation": 0.95,
+        "vignette": 0.1
+      },
+      "spacing_rules": {
+        "min_gutter_px": 26,
+        "inner_padding_px": 44,
+        "line_height_ml": 1.46,
+        "line_height_latin": 1.08
+      },
+      "suitable_categories": ["scrapbook", "birthday", "romantic", "travel", "nostalgia"]
+    },
+    {
+      "style_id": "modern_typography",
+      "name": "Cobalt Kinetic",
+      "category": "modern_typography",
+      "description": "Type-forward Swiss poster system with dominant scale contrast and cobalt or vermilion color blocking.",
+      "typography_rules": {
+        "latin_display": "Space Grotesk",
+        "latin_body": "Inter",
+        "malayalam_display": "Anek Malayalam",
+        "malayalam_body": "Noto Sans Malayalam",
+        "headline_weight": 700,
+        "display_tracking_em": -0.03
+      },
+      "color_palette_rules": {
+        "background_hex": "#3455DB",
+        "surface_hex": "#2643BA",
+        "text_primary_hex": "#FAFAF7",
+        "text_secondary_hex": "#DCE4FF",
+        "accent_hex": "#FF765F",
+        "polarity": "vibrant"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 30,
+        "max_decorative_layers": 3,
+        "require_scrim_over_photo": false,
+        "prefer_letterbox": false
+      },
+      "layout_possibilities": ["swiss_editorial_grid", "asymmetric_split_panel", "full_bleed_atmospheric"],
+      "image_treatment": {
+        "preset": "studio_clean",
+        "grayscale": false,
+        "contrast": 1.12,
+        "brightness": 1.0,
+        "saturation": 1.05,
+        "vignette": 0.08
+      },
+      "spacing_rules": {
+        "min_gutter_px": 24,
+        "inner_padding_px": 48,
+        "line_height_ml": 1.42,
+        "line_height_latin": 0.98
+      },
+      "suitable_categories": ["modern_typography", "business_promotion", "personal_branding", "editorial"]
+    },
+    {
+      "style_id": "malayalam_quotes",
+      "name": "Pulari Editorial",
+      "category": "malayalam_quotes",
+      "description": "Bilingual Malayalam typography showcase preserving chillaksharam, conjuncts, and generous line breathing.",
+      "typography_rules": {
+        "latin_display": "Playfair Display",
+        "latin_body": "Manjari",
+        "malayalam_display": "Gayathri",
+        "malayalam_body": "Manjari",
+        "headline_weight": 700,
+        "display_tracking_em": 0.0
+      },
+      "color_palette_rules": {
+        "background_hex": "#F6DF85",
+        "surface_hex": "#FAFAF7",
+        "text_primary_hex": "#171717",
+        "text_secondary_hex": "#38342C",
+        "accent_hex": "#3455DB",
+        "polarity": "vibrant"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 35,
+        "max_decorative_layers": 2,
+        "require_scrim_over_photo": true,
+        "prefer_letterbox": false
+      },
+      "layout_possibilities": ["swiss_editorial_grid", "full_bleed_atmospheric", "asymmetric_split_panel"],
+      "image_treatment": {
+        "preset": "warm_editorial",
+        "grayscale": false,
+        "contrast": 1.04,
+        "brightness": 0.96,
+        "saturation": 0.9,
+        "vignette": 0.2
+      },
+      "spacing_rules": {
+        "min_gutter_px": 28,
+        "inner_padding_px": 52,
+        "line_height_ml": 1.46,
+        "line_height_latin": 1.12
+      },
+      "suitable_categories": ["malayalam_quotes", "editorial", "romantic", "nostalgia"]
+    },
+    {
+      "style_id": "romantic",
+      "name": "Golden Dusk",
+      "category": "romantic",
+      "description": "Soft arched portrait framing with warm amber glow and delicate poetic subtitles.",
+      "typography_rules": {
+        "latin_display": "Playfair Display",
+        "latin_body": "DM Sans",
+        "malayalam_display": "Noto Serif Malayalam",
+        "malayalam_body": "Manjari",
+        "headline_weight": 600,
+        "display_tracking_em": -0.015
+      },
+      "color_palette_rules": {
+        "background_hex": "#141311",
+        "surface_hex": "#23201B",
+        "text_primary_hex": "#FAFAF7",
+        "text_secondary_hex": "#D6CEC0",
+        "accent_hex": "#F6DF85",
+        "polarity": "dark"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 28,
+        "max_decorative_layers": 2,
+        "require_scrim_over_photo": true,
+        "prefer_letterbox": false
+      },
+      "layout_possibilities": ["arched_portrait_frame", "full_bleed_atmospheric", "swiss_editorial_grid"],
+      "image_treatment": {
+        "preset": "soft_romantic",
+        "grayscale": false,
+        "contrast": 0.98,
+        "brightness": 1.04,
+        "saturation": 0.95,
+        "vignette": 0.24
+      },
+      "spacing_rules": {
+        "min_gutter_px": 28,
+        "inner_padding_px": 48,
+        "line_height_ml": 1.46,
+        "line_height_latin": 1.1
+      },
+      "suitable_categories": ["romantic", "birthday", "nostalgia"]
+    },
+    {
+      "style_id": "birthday",
+      "name": "Candlelight Wish",
+      "category": "birthday",
+      "description": "Celebratory arched portrait or golden poster composition keeping the subject face untouched and bright.",
+      "typography_rules": {
+        "latin_display": "Playfair Display",
+        "latin_body": "Manrope",
+        "malayalam_display": "Gayathri",
+        "malayalam_body": "Manjari",
+        "headline_weight": 700,
+        "display_tracking_em": -0.02
+      },
+      "color_palette_rules": {
+        "background_hex": "#FAFAF7",
+        "surface_hex": "#F2EFE9",
+        "text_primary_hex": "#171717",
+        "text_secondary_hex": "#5C5852",
+        "accent_hex": "#FF765F",
+        "polarity": "warm_neutral"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 28,
+        "max_decorative_layers": 3,
+        "require_scrim_over_photo": true,
+        "prefer_letterbox": false
+      },
+      "layout_possibilities": ["arched_portrait_frame", "polaroid_scrapbook", "asymmetric_split_panel"],
+      "image_treatment": {
+        "preset": "warm_editorial",
+        "grayscale": false,
+        "contrast": 1.05,
+        "brightness": 1.04,
+        "saturation": 1.04,
+        "vignette": 0.12
+      },
+      "spacing_rules": {
+        "min_gutter_px": 26,
+        "inner_padding_px": 46,
+        "line_height_ml": 1.44,
+        "line_height_latin": 1.08
+      },
+      "suitable_categories": ["birthday", "romantic", "scrapbook"]
+    },
+    {
+      "style_id": "travel",
+      "name": "Munnar Mornings",
+      "category": "travel",
+      "description": "Lush highland green tones, crisp scenic window framing, and location eyebrow badges.",
+      "typography_rules": {
+        "latin_display": "Space Grotesk",
+        "latin_body": "Inter",
+        "malayalam_display": "Anek Malayalam",
+        "malayalam_body": "Noto Sans Malayalam",
+        "headline_weight": 700,
+        "display_tracking_em": -0.02
+      },
+      "color_palette_rules": {
+        "background_hex": "#18241D",
+        "surface_hex": "#23332A",
+        "text_primary_hex": "#FAFAF7",
+        "text_secondary_hex": "#D5E3D8",
+        "accent_hex": "#B8DDAD",
+        "polarity": "dark"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 26,
+        "max_decorative_layers": 2,
+        "require_scrim_over_photo": true,
+        "prefer_letterbox": false
+      },
+      "layout_possibilities": ["full_bleed_atmospheric", "polaroid_scrapbook", "swiss_editorial_grid"],
+      "image_treatment": {
+        "preset": "highland_fresh",
+        "grayscale": false,
+        "contrast": 1.08,
+        "brightness": 1.02,
+        "saturation": 1.08,
+        "vignette": 0.15
+      },
+      "spacing_rules": {
+        "min_gutter_px": 24,
+        "inner_padding_px": 44,
+        "line_height_ml": 1.44,
+        "line_height_latin": 1.06
+      },
+      "suitable_categories": ["travel", "scrapbook", "retro_film", "cinematic"]
+    },
+    {
+      "style_id": "fashion",
+      "name": "Sartorial Frame",
+      "category": "fashion",
+      "description": "Clean high-contrast lookbook layout with sharp crops and confident alabaster or obsidian ink.",
+      "typography_rules": {
+        "latin_display": "Playfair Display",
+        "latin_body": "Space Grotesk",
+        "malayalam_display": "Arima",
+        "malayalam_body": "Anek Malayalam",
+        "headline_weight": 700,
+        "display_tracking_em": -0.025
+      },
+      "color_palette_rules": {
+        "background_hex": "#FAFAF7",
+        "surface_hex": "#F2EFE9",
+        "text_primary_hex": "#171717",
+        "text_secondary_hex": "#5C5852",
+        "accent_hex": "#171717",
+        "polarity": "warm_neutral"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 34,
+        "max_decorative_layers": 2,
+        "require_scrim_over_photo": true,
+        "prefer_letterbox": false
+      },
+      "layout_possibilities": ["full_bleed_atmospheric", "swiss_editorial_grid", "asymmetric_split_panel"],
+      "image_treatment": {
+        "preset": "studio_clean",
+        "grayscale": false,
+        "contrast": 1.12,
+        "brightness": 1.0,
+        "saturation": 0.9,
+        "vignette": 0.16
+      },
+      "spacing_rules": {
+        "min_gutter_px": 28,
+        "inner_padding_px": 48,
+        "line_height_ml": 1.44,
+        "line_height_latin": 1.02
+      },
+      "suitable_categories": ["fashion", "magazine_cover", "editorial", "minimal_luxury"]
+    },
+    {
+      "style_id": "product_advertising",
+      "name": "Solstice Campaign",
+      "category": "product_advertising",
+      "description": "Warm travertine and champagne commercial layout with dedicated hero product stage and locked pricing.",
+      "typography_rules": {
+        "latin_display": "Space Grotesk",
+        "latin_body": "DM Sans",
+        "malayalam_display": "Noto Serif Malayalam",
+        "malayalam_body": "Anek Malayalam",
+        "headline_weight": 700,
+        "display_tracking_em": -0.02
+      },
+      "color_palette_rules": {
+        "background_hex": "#F2EBE0",
+        "surface_hex": "#E8DFD1",
+        "text_primary_hex": "#171717",
+        "text_secondary_hex": "#6D6358",
+        "accent_hex": "#FF765F",
+        "polarity": "warm_neutral"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 32,
+        "max_decorative_layers": 3,
+        "require_scrim_over_photo": false,
+        "prefer_letterbox": false
+      },
+      "layout_possibilities": ["asymmetric_split_panel", "swiss_editorial_grid", "full_bleed_atmospheric"],
+      "image_treatment": {
+        "preset": "warm_editorial",
+        "grayscale": false,
+        "contrast": 1.08,
+        "brightness": 1.02,
+        "saturation": 1.02,
+        "vignette": 0.06
+      },
+      "spacing_rules": {
+        "min_gutter_px": 26,
+        "inner_padding_px": 48,
+        "line_height_ml": 1.44,
+        "line_height_latin": 1.05
+      },
+      "suitable_categories": ["product_advertising", "minimal_luxury", "business_promotion"]
+    },
+    {
+      "style_id": "personal_branding",
+      "name": "Founder Desk",
+      "category": "personal_branding",
+      "description": "Structured split portrait card built for creators, founders, and speakers with crisp role badges.",
+      "typography_rules": {
+        "latin_display": "Manrope",
+        "latin_body": "Inter",
+        "malayalam_display": "Anek Malayalam",
+        "malayalam_body": "Noto Sans Malayalam",
+        "headline_weight": 700,
+        "display_tracking_em": -0.02
+      },
+      "color_palette_rules": {
+        "background_hex": "#FAFAF7",
+        "surface_hex": "#F2EFE9",
+        "text_primary_hex": "#171717",
+        "text_secondary_hex": "#5C5852",
+        "accent_hex": "#3455DB",
+        "polarity": "warm_neutral"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 34,
+        "max_decorative_layers": 2,
+        "require_scrim_over_photo": false,
+        "prefer_letterbox": false
+      },
+      "layout_possibilities": ["asymmetric_split_panel", "swiss_editorial_grid", "arched_portrait_frame"],
+      "image_treatment": {
+        "preset": "studio_clean",
+        "grayscale": false,
+        "contrast": 1.05,
+        "brightness": 1.02,
+        "saturation": 0.98,
+        "vignette": 0.08
+      },
+      "spacing_rules": {
+        "min_gutter_px": 28,
+        "inner_padding_px": 48,
+        "line_height_ml": 1.44,
+        "line_height_latin": 1.08
+      },
+      "suitable_categories": ["personal_branding", "business_promotion", "editorial"]
+    },
+    {
+      "style_id": "business_promotion",
+      "name": "Studio Campaign",
+      "category": "business_promotion",
+      "description": "High-clarity 3-zone promotional layout locking brand offers, phone numbers, prices, and URLs cleanly.",
+      "typography_rules": {
+        "latin_display": "Space Grotesk",
+        "latin_body": "Inter",
+        "malayalam_display": "Baloo Chettan 2",
+        "malayalam_body": "Anek Malayalam",
+        "headline_weight": 700,
+        "display_tracking_em": -0.02
+      },
+      "color_palette_rules": {
+        "background_hex": "#3455DB",
+        "surface_hex": "#2643BA",
+        "text_primary_hex": "#FAFAF7",
+        "text_secondary_hex": "#DCE4FF",
+        "accent_hex": "#FF765F",
+        "polarity": "vibrant"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 28,
+        "max_decorative_layers": 3,
+        "require_scrim_over_photo": true,
+        "prefer_letterbox": false
+      },
+      "layout_possibilities": ["asymmetric_split_panel", "swiss_editorial_grid", "full_bleed_atmospheric"],
+      "image_treatment": {
+        "preset": "studio_clean",
+        "grayscale": false,
+        "contrast": 1.08,
+        "brightness": 1.0,
+        "saturation": 1.02,
+        "vignette": 0.14
+      },
+      "spacing_rules": {
+        "min_gutter_px": 24,
+        "inner_padding_px": 44,
+        "line_height_ml": 1.42,
+        "line_height_latin": 1.04
+      },
+      "suitable_categories": ["business_promotion", "product_advertising", "personal_branding"]
+    },
+    {
+      "style_id": "nostalgia",
+      "name": "Monsoon Archive",
+      "category": "nostalgia",
+      "description": "Muted parchment tones and classic serif captions pairing poetry with unhurried framed memories.",
+      "typography_rules": {
+        "latin_display": "Playfair Display",
+        "latin_body": "DM Sans",
+        "malayalam_display": "AnjaliOldLipi",
+        "malayalam_body": "Noto Serif Malayalam",
+        "headline_weight": 600,
+        "display_tracking_em": -0.015
+      },
+      "color_palette_rules": {
+        "background_hex": "#F2EBE0",
+        "surface_hex": "#E8DFD1",
+        "text_primary_hex": "#171717",
+        "text_secondary_hex": "#6D6358",
+        "accent_hex": "#FF765F",
+        "polarity": "warm_neutral"
+      },
+      "composition_constraints": {
+        "min_negative_space_pct": 34,
+        "max_decorative_layers": 3,
+        "require_scrim_over_photo": true,
+        "prefer_letterbox": false
+      },
+      "layout_possibilities": ["polaroid_scrapbook", "arched_portrait_frame", "swiss_editorial_grid"],
+      "image_treatment": {
+        "preset": "portra_film",
+        "grayscale": false,
+        "contrast": 0.94,
+        "brightness": 1.01,
+        "saturation": 0.82,
+        "vignette": 0.22
+      },
+      "spacing_rules": {
+        "min_gutter_px": 26,
+        "inner_padding_px": 48,
+        "line_height_ml": 1.46,
+        "line_height_latin": 1.12
+      },
+      "suitable_categories": ["nostalgia", "retro_film", "malayalam_quotes", "romantic"]
+    }
+  ]
+}

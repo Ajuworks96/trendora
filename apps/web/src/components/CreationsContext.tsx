@@ -2,7 +2,11 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { CuratedCreativeItem } from "@/data/curatedCreatives";
-import type { IntelligenceAnalyzeResponse } from "@/types/system";
+import type {
+  ComposeResponse,
+  IntelligenceAnalyzeResponse,
+  ReferenceAnalysisResult,
+} from "@/types/system";
 
 export interface StudioDraft {
   prompt: string;
@@ -11,8 +15,12 @@ export interface StudioDraft {
   styleName: string | null;
   photoPreviewUrl: string | null;
   photoName: string | null;
+  photoAssetId: string | null;
+  photoLowResWarning: boolean;
   referencePreviewUrl: string | null;
   referenceName: string | null;
+  referenceAssetId: string | null;
+  referenceAnalysis: ReferenceAnalysisResult | null;
   editedHeadline: string;
 }
 
@@ -21,8 +29,18 @@ interface CreationsContextValue {
   setPrompt: (prompt: string) => void;
   setFormatKey: (formatKey: string) => void;
   setSelectedStyle: (styleId: string | null, styleName: string | null) => void;
-  setPhoto: (previewUrl: string | null, name: string | null) => void;
-  setReference: (previewUrl: string | null, name: string | null) => void;
+  setPhoto: (
+    previewUrl: string | null,
+    name: string | null,
+    assetId?: string | null,
+    lowResWarning?: boolean
+  ) => void;
+  setReference: (
+    previewUrl: string | null,
+    name: string | null,
+    assetId?: string | null,
+    analysis?: ReferenceAnalysisResult | null
+  ) => void;
   setEditedHeadline: (headline: string) => void;
   applyComposerPreset: (opts: {
     prompt: string;
@@ -40,6 +58,8 @@ interface CreationsContextValue {
   closeLightbox: () => void;
   intelligenceResult: IntelligenceAnalyzeResponse | null;
   setIntelligenceResult: (res: IntelligenceAnalyzeResponse | null) => void;
+  composeResult: ComposeResponse | null;
+  setComposeResult: (res: ComposeResponse | null) => void;
 }
 
 const DEFAULT_DRAFT: StudioDraft = {
@@ -49,14 +69,19 @@ const DEFAULT_DRAFT: StudioDraft = {
   styleName: null,
   photoPreviewUrl: null,
   photoName: null,
+  photoAssetId: null,
+  photoLowResWarning: false,
   referencePreviewUrl: null,
   referenceName: null,
+  referenceAssetId: null,
+  referenceAnalysis: null,
   editedHeadline: "",
 };
 
 const SAVED_STORAGE_KEY = "trendora_saved_creatives_v1";
 const PROMPTS_STORAGE_KEY = "trendora_recent_prompts_v1";
 const DRAFT_STORAGE_KEY = "trendora_studio_draft_v1";
+const COMPOSE_STORAGE_KEY = "trendora_compose_result_v1";
 
 const CreationsContext = createContext<CreationsContextValue | null>(null);
 
@@ -67,6 +92,7 @@ export function CreationsProvider({ children }: { children: React.ReactNode }) {
   const [lightboxItem, setLightboxItem] = useState<CuratedCreativeItem | null>(null);
   const [intelligenceResult, setIntelligenceResultState] =
     useState<IntelligenceAnalyzeResponse | null>(null);
+  const [composeResult, setComposeResultState] = useState<ComposeResponse | null>(null);
 
   const setIntelligenceResult = useCallback((res: IntelligenceAnalyzeResponse | null) => {
     setIntelligenceResultState(res);
@@ -80,6 +106,30 @@ export function CreationsProvider({ children }: { children: React.ReactNode }) {
       // Ignore quota errors
     }
   }, []);
+
+  const setComposeResult = useCallback(
+    (res: ComposeResponse | null) => {
+      setComposeResultState(res);
+      if (res) {
+        setIntelligenceResult({
+          brief: res.brief,
+          variations: res.variations,
+          requested_provider: res.requested_provider,
+          active_provider: res.active_provider,
+        });
+      }
+      try {
+        if (res) {
+          window.sessionStorage.setItem(COMPOSE_STORAGE_KEY, JSON.stringify(res));
+        } else {
+          window.sessionStorage.removeItem(COMPOSE_STORAGE_KEY);
+        }
+      } catch {
+        // Ignore quota errors
+      }
+    },
+    [setIntelligenceResult]
+  );
 
   useEffect(() => {
     try {
@@ -106,15 +156,23 @@ export function CreationsProvider({ children }: { children: React.ReactNode }) {
           formatKey: typeof parsed.formatKey === "string" ? parsed.formatKey : prev.formatKey,
           styleId: typeof parsed.styleId === "string" ? parsed.styleId : null,
           styleName: typeof parsed.styleName === "string" ? parsed.styleName : null,
+          photoAssetId: typeof parsed.photoAssetId === "string" ? parsed.photoAssetId : null,
+          photoName: typeof parsed.photoName === "string" ? parsed.photoName : null,
+          referenceAssetId: typeof parsed.referenceAssetId === "string" ? parsed.referenceAssetId : null,
+          referenceName: typeof parsed.referenceName === "string" ? parsed.referenceName : null,
           editedHeadline: typeof parsed.editedHeadline === "string" ? parsed.editedHeadline : "",
         }));
+      }
+      const composeRaw = window.sessionStorage.getItem(COMPOSE_STORAGE_KEY);
+      if (composeRaw) {
+        setComposeResultState(JSON.parse(composeRaw) as ComposeResponse);
       }
       const intelRaw = window.sessionStorage.getItem("trendora_intelligence_v1");
       if (intelRaw) {
         setIntelligenceResultState(JSON.parse(intelRaw) as IntelligenceAnalyzeResponse);
       }
     } catch {
-      // Ignore storage read errors in private browsing
+      // Ignore storage read errors
     }
   }, []);
 
@@ -127,6 +185,10 @@ export function CreationsProvider({ children }: { children: React.ReactNode }) {
           formatKey: next.formatKey,
           styleId: next.styleId,
           styleName: next.styleName,
+          photoAssetId: next.photoAssetId,
+          photoName: next.photoName,
+          referenceAssetId: next.referenceAssetId,
+          referenceName: next.referenceName,
           editedHeadline: next.editedHeadline,
         })
       );
@@ -168,13 +230,49 @@ export function CreationsProvider({ children }: { children: React.ReactNode }) {
     [persistDraftTextFields]
   );
 
-  const setPhoto = useCallback((photoPreviewUrl: string | null, photoName: string | null) => {
-    setDraft((prev) => ({ ...prev, photoPreviewUrl, photoName }));
-  }, []);
+  const setPhoto = useCallback(
+    (
+      photoPreviewUrl: string | null,
+      photoName: string | null,
+      photoAssetId: string | null = null,
+      photoLowResWarning = false
+    ) => {
+      setDraft((prev) => {
+        const next: StudioDraft = {
+          ...prev,
+          photoPreviewUrl,
+          photoName,
+          photoAssetId,
+          photoLowResWarning,
+        };
+        persistDraftTextFields(next);
+        return next;
+      });
+    },
+    [persistDraftTextFields]
+  );
 
-  const setReference = useCallback((referencePreviewUrl: string | null, referenceName: string | null) => {
-    setDraft((prev) => ({ ...prev, referencePreviewUrl, referenceName }));
-  }, []);
+  const setReference = useCallback(
+    (
+      referencePreviewUrl: string | null,
+      referenceName: string | null,
+      referenceAssetId: string | null = null,
+      referenceAnalysis: ReferenceAnalysisResult | null = null
+    ) => {
+      setDraft((prev) => {
+        const next: StudioDraft = {
+          ...prev,
+          referencePreviewUrl,
+          referenceName,
+          referenceAssetId,
+          referenceAnalysis,
+        };
+        persistDraftTextFields(next);
+        return next;
+      });
+    },
+    [persistDraftTextFields]
+  );
 
   const setEditedHeadline = useCallback(
     (editedHeadline: string) => {
@@ -260,6 +358,8 @@ export function CreationsProvider({ children }: { children: React.ReactNode }) {
         closeLightbox,
         intelligenceResult,
         setIntelligenceResult,
+        composeResult,
+        setComposeResult,
       }}
     >
       {children}
