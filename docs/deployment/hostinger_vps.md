@@ -64,8 +64,8 @@ DAILY_GEN_LIMIT_PER_IP=30
 Because Vercel already hosts `apps/web`, only the backend profile needs to run on the 4 GB VPS by default:
 
 ```bash
-docker compose -f infra/docker/docker-compose.yml up -d --build
-docker compose -f infra/docker/docker-compose.yml ps
+docker compose --env-file .env -f infra/docker/docker-compose.yml up -d --build
+docker compose --env-file .env -f infra/docker/docker-compose.yml ps
 ```
 
 Verify local health on the VPS before adding Nginx:
@@ -82,7 +82,7 @@ Expected: `"status": "ok"`, `"db_ok": true`, `"storage_writable": true`, `"fonts
 
 ## Step 5 — Add Non-Destructive Nginx Virtual Host + HTTPS (Let's Encrypt)
 
-Review existing sites first (`ls -la /etc/nginx/sites-enabled`), then add only a new site config for `api.yourdomain.com`:
+Review existing sites first (`ls -la /etc/nginx/sites-enabled`), keep them untouched, and add only a new site config for your API subdomain (always pass `--env-file .env` to Compose so root `.env` variables interpolate cleanly):
 
 ```bash
 sudo cp infra/nginx/trendora-api.conf.example /etc/nginx/sites-available/trendora-api.conf
