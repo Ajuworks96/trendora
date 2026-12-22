@@ -1,0 +1,26 @@
+# Non-destructive Nginx server block for TRENDORA AI Backend API.
+# Replace api.example.com and PORT (default 18000) after verifying listening ports via preflight_vps_check.sh.
+# Do NOT overwrite existing site configs; add as /etc/nginx/sites-available/trendora-api.conf and symlink cleanly.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name api.example.com;
+
+    # Allow 15 MB photo & reference uploads + multipart overhead
+    client_max_body_size 18M;
+
+    # Protect server against slow/stalled generation connections
+    proxy_connect_timeout 15s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+
+    location / {
+        proxy_pass http://127.0.0.1:18000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

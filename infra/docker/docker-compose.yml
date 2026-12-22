@@ -2,11 +2,12 @@ services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    mem_limit: 384m
     environment:
       POSTGRES_DB: trendora
       POSTGRES_USER: trendora
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trendora_dev_change_me}
-    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "work_mem=4MB"]
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "work_mem=4MB", "-c", "max_connections=40"]
     volumes:
       - trendora_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -20,31 +21,69 @@ services:
       context: ../..
       dockerfile: infra/docker/api.Dockerfile
     restart: unless-stopped
+    init: true
+    mem_limit: 1536m
+    shm_size: "512mb"
     env_file:
       - ../../.env
     environment:
+      APP_ENV: ${APP_ENV:-production}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://trendora-ai-six.vercel.app,http://localhost:3000}
       DATABASE_URL: postgresql+psycopg://trendora:${POSTGRES_PASSWORD:-trendora_dev_change_me}@db:5432/trendora
       STORAGE_ROOT: /data/trendora
       FONT_DIR: /app/packages/fonts
       SCHEMAS_DIR: /app/packages/schemas
+      STYLES_DIR: /app/packages/styles
+      VPS_PROFILE: ${VPS_PROFILE:-tier_lite}
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-1}
+      MAX_RENDER_CONCURRENCY: ${MAX_RENDER_CONCURRENCY:-1}
+      CHROMIUM_MEMORY_LIMIT_MB: ${CHROMIUM_MEMORY_LIMIT_MB:-512}
+      CHROMIUM_RECYCLE_AFTER_JOBS: ${CHROMIUM_RECYCLE_AFTER_JOBS:-50}
     volumes:
       - trendora_storage:/data/trendora
     depends_on:
       db:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${TRENDORA_API_PORT:-18000}:8000"
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
       interval: 15s
       timeout: 5s
       retries: 3
+      start_period: 20s
 
+  cleanup-worker:
+    build:
+      context: ../..
+      dockerfile: infra/docker/api.Dockerfile
+    restart: unless-stopped
+    mem_limit: 192m
+    env_file:
+      - ../../.env
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DATABASE_URL: postgresql+psycopg://trendora:${POSTGRES_PASSWORD:-trendora_dev_change_me}@db:5432/trendora
+      STORAGE_ROOT: /data/trendora
+      FONT_DIR: /app/packages/fonts
+      SCHEMAS_DIR: /app/packages/schemas
+      STYLES_DIR: /app/packages/styles
+    volumes:
+      - trendora_storage:/data/trendora
+    depends_on:
+      api:
+        condition: service_healthy
+    working_dir: /app/apps/worker
+    command: ["python3", "-m", "worker.main", "--cleanup-loop"]
+
+  # Optional self-hosted Next.js container (enable via: docker compose --profile full-stack up -d)
   web:
+    profiles: ["full-stack"]
     build:
       context: ../..
       dockerfile: infra/docker/web.Dockerfile
     restart: unless-stopped
+    mem_limit: 384m
     env_file:
       - ../../.env
     environment:
@@ -53,7 +92,7 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${TRENDORA_WEB_PORT:-13000}:3000"
 
 volumes:
   trendora_pgdata:
